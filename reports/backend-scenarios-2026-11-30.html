@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MPS backend scenario benchmark</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #17232d; background: #f2f5f5; }
+    body { max-width: 1110px; margin: auto; padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; }
+    header { border-bottom: 2px solid #357a74; padding-bottom: 1.2rem; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: 1.12; margin: .1rem 0; }
+    h2 { margin-top: 2.15rem; line-height: 1.25; }
+    p { max-width: 82ch; }
+    a { color: #155e60; }
+    .scroll { overflow-x: auto; margin: 1rem 0; }
+    table { border-collapse: collapse; width: 100%; min-width: 670px; background: white; font-variant-numeric: tabular-nums; }
+    caption { font-weight: 650; text-align: left; padding: 0 0 .35rem; }
+    th, td { border: 1px solid #d8e1e1; padding: .42rem .65rem; text-align: right; white-space: nowrap; }
+    tr > :first-child { text-align: left; white-space: normal; }
+    thead th { background: #e3eeed; color: #183f3f; }
+    tbody th { font-weight: 550; }
+    tr:nth-child(even) { background: #f8fafa; }
+    small { color: #496068; display: block; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>MPS backend scenario benchmark</h1>
+  <p>30 November 2026 · PostgreSQL, PostgreSQL Blocks, Dolt, and Dolt Blocks</p>
+</header>
+<main>
+<section>
+  <h2>Correctness</h2>
+  <div class="scroll"><table><caption>Scenario outcomes</caption><thead><tr>
+    <th scope="col">Scenario</th><th scope="col">PostgreSQL</th><th scope="col">PostgreSQL Blocks</th><th scope="col">Dolt</th><th scope="col">Dolt Blocks</th>
+    </tr></thead><tbody><tr><th scope="row">Agreement acceptance and 5,004 paged roots</th>
+      <td>Passed</td><td>Passed</td><td>Passed</td><td>Passed</td></tr><tr><th scope="row">Restart, historical data, and reset</th>
+      <td>Passed</td><td>Passed</td><td>Passed</td><td>Passed</td></tr><tr><th scope="row">400-commit history and 32 topic branches</th>
+      <td>Passed</td><td>Passed</td><td>Passed</td><td>Passed</td></tr><tr><th scope="row">Recording and repeat reads</th>
+      <td>Passed</td><td>Passed</td><td>Passed</td><td>Passed</td></tr><tr><th scope="row">Merge across roots and rollback on conflict</th>
+      <td>Unsupported</td><td>Passed</td><td>Passed</td><td>Passed</td></tr><tr><th scope="row">Block storage, same-root merge, and legacy history</th>
+      <td>N/A</td><td>Passed</td><td>N/A</td><td>Passed</td></tr><tr><th scope="row">Ordered concurrent edits, retry, and reopen</th>
+      <td>Passed</td><td>Passed</td><td>Passed</td><td>Passed</td></tr></tbody></table></div>
+  <p>The Agreement acceptance suite checks batch rollback, duplicate retries, reference resolution, child creation and deletion, cross-root moves, historical forks, and the recording boundary. The restart phase checks immutable trees, the edit log, and rejection of an old working-copy epoch.</p>
+</section>
+<section>
+  <h2>REST performance</h2>
+  <p>504 Agreement roots, 160 generated commits, and 12 edited topic branches. The edit and publish measurement includes both HTTP calls. A first historical request may benefit from database caches.</p>
+  <div class="scroll"><table><caption>Client latency in milliseconds · median / p95</caption><thead><tr>
+    <th scope="col">Scenario</th><th scope="col">PostgreSQL</th><th scope="col">PostgreSQL Blocks</th><th scope="col">Dolt</th><th scope="col">Dolt Blocks</th>
+    </tr></thead><tbody><tr><th scope="row">Committed root page</th>
+      <td>2.21 / 2.89 <small>n=32</small></td><td>2.18 / 3.41 <small>n=32</small></td><td>8.20 / 10.76 <small>n=32</small></td><td>6.73 / 8.86 <small>n=32</small></td></tr><tr><th scope="row">Working-copy root page</th>
+      <td>1.98 / 2.63 <small>n=32</small></td><td>1.70 / 2.21 <small>n=32</small></td><td>2.65 / 4.09 <small>n=32</small></td><td>2.94 / 4.18 <small>n=32</small></td></tr><tr><th scope="row">Working-copy snapshot</th>
+      <td>253.84 / 306.54 <small>n=20</small></td><td>228.38 / 261.85 <small>n=20</small></td><td>232.80 / 305.09 <small>n=20</small></td><td>250.02 / 294.80 <small>n=20</small></td></tr><tr><th scope="row">First request for a historical root</th>
+      <td>3.88 / 8.97 <small>n=16</small></td><td>5.37 / 9.35 <small>n=16</small></td><td>3.14 / 7.44 <small>n=16</small></td><td>5.89 / 10.43 <small>n=16</small></td></tr><tr><th scope="row">Cached historical root</th>
+      <td>4.82 / 6.87 <small>n=32</small></td><td>5.32 / 7.65 <small>n=32</small></td><td>2.57 / 3.37 <small>n=32</small></td><td>4.93 / 7.56 <small>n=32</small></td></tr><tr><th scope="row">Create branch</th>
+      <td>1.83 / 6.94 <small>n=12</small></td><td>3.18 / 7.45 <small>n=12</small></td><td>10.88 / 19.37 <small>n=12</small></td><td>9.25 / 18.89 <small>n=12</small></td></tr><tr><th scope="row">First open of a topic branch</th>
+      <td>126.39 / 203.14 <small>n=12</small></td><td>256.36 / 349.03 <small>n=12</small></td><td>98.62 / 126.57 <small>n=12</small></td><td>150.50 / 210.30 <small>n=12</small></td></tr><tr><th scope="row">Edit and publish</th>
+      <td>6.42 / 8.23 <small>n=32</small></td><td>9.20 / 15.07 <small>n=32</small></td><td>16.66 / 24.97 <small>n=32</small></td><td>16.05 / 34.16 <small>n=32</small></td></tr><tr><th scope="row">Concurrent committed root page</th>
+      <td>2.59 / 13.95 <small>n=64</small></td><td>3.23 / 8.20 <small>n=64</small></td><td>7.68 / 15.33 <small>n=64</small></td><td>9.17 / 17.48 <small>n=64</small></td></tr></tbody></table></div>
+  <div class="scroll"><table><caption>Job time and read throughput</caption><thead><tr>
+    <th scope="col">Scenario</th><th scope="col">PostgreSQL</th><th scope="col">PostgreSQL Blocks</th><th scope="col">Dolt</th><th scope="col">Dolt Blocks</th>
+    </tr></thead><tbody><tr><th scope="row">Generate 500 roots in one commit (seconds)</th>
+      <td>0.92</td><td>2.22</td><td>1.12</td><td>4.92</td></tr><tr><th scope="row">Generate 5,000 roots during acceptance (seconds)</th>
+      <td>3.91</td><td>14.69</td><td>5.49</td><td>30.63</td></tr><tr><th scope="row">Generate 160 commits with three edits each (seconds)</th>
+      <td>3.36</td><td>3.12</td><td>2.68</td><td>2.91</td></tr><tr><th scope="row">Committed root pages per second, four clients</th>
+      <td>875</td><td>829</td><td>455</td><td>370</td></tr></tbody></table></div>
+</section>
+<section>
+  <h2>Store performance</h2>
+  <p>The synthetic corpus starts with 72 roots and 1,017 nodes. The benchmark generates 400 main-branch commits, then creates 32 topic branches with 12 new commits per branch. It runs edit shapes on a separate branch seeded from the initial revision.</p>
+  <div class="scroll"><table><caption>Store latency in milliseconds · median / p95</caption><thead><tr>
+    <th scope="col">Scenario</th><th scope="col">PostgreSQL</th><th scope="col">PostgreSQL Blocks</th><th scope="col">Dolt</th><th scope="col">Dolt Blocks</th>
+    </tr></thead><tbody><tr><th scope="row">Root page at 400 commits</th>
+      <td>0.23 / 0.38 <small>n=32</small></td><td>0.24 / 0.47 <small>n=32</small></td><td>1.47 / 2.90 <small>n=32</small></td><td>1.18 / 1.82 <small>n=32</small></td></tr><tr><th scope="row">Oldest history page at 400 commits</th>
+      <td>15.15 / 21.44 <small>n=32</small></td><td>16.72 / 28.36 <small>n=32</small></td><td>1.90 / 3.93 <small>n=32</small></td><td>1.53 / 3.06 <small>n=32</small></td></tr><tr><th scope="row">Head snapshot at 400 commits</th>
+      <td>22.34 / 30.85 <small>n=32</small></td><td>57.59 / 70.96 <small>n=32</small></td><td>4.69 / 10.66 <small>n=32</small></td><td>5.64 / 8.49 <small>n=32</small></td></tr><tr><th scope="row">Historical snapshot at 400 commits</th>
+      <td>10.69 / 15.15 <small>n=32</small></td><td>23.14 / 30.40 <small>n=32</small></td><td>5.27 / 11.50 <small>n=32</small></td><td>5.57 / 9.81 <small>n=32</small></td></tr><tr><th scope="row">Small root property</th>
+      <td>2.24 / 3.27 <small>n=32</small></td><td>2.55 / 3.60 <small>n=32</small></td><td>7.50 / 10.38 <small>n=32</small></td><td>6.92 / 8.75 <small>n=32</small></td></tr><tr><th scope="row">Wide root property</th>
+      <td>4.60 / 6.79 <small>n=32</small></td><td>6.43 / 12.15 <small>n=32</small></td><td>11.31 / 16.12 <small>n=32</small></td><td>8.52 / 11.94 <small>n=32</small></td></tr><tr><th scope="row">Deep leaf property</th>
+      <td>2.89 / 3.48 <small>n=32</small></td><td>8.58 / 10.27 <small>n=32</small></td><td>7.80 / 14.70 <small>n=32</small></td><td>7.00 / 9.06 <small>n=32</small></td></tr><tr><th scope="row">Oversized property</th>
+      <td>3.05 / 4.19 <small>n=32</small></td><td>13.26 / 17.21 <small>n=32</small></td><td>7.91 / 15.14 <small>n=32</small></td><td>11.05 / 18.10 <small>n=32</small></td></tr><tr><th scope="row">Insert an early sibling</th>
+      <td>2.17 / 2.82 <small>n=32</small></td><td>16.72 / 25.36 <small>n=32</small></td><td>9.51 / 21.13 <small>n=32</small></td><td>12.15 / 18.52 <small>n=32</small></td></tr><tr><th scope="row">Move a subtree</th>
+      <td>3.53 / 4.54 <small>n=32</small></td><td>30.34 / 37.78 <small>n=32</small></td><td>11.98 / 21.16 <small>n=32</small></td><td>17.29 / 21.85 <small>n=32</small></td></tr><tr><th scope="row">Batch of 12 edits</th>
+      <td>2.23 / 4.58 <small>n=32</small></td><td>29.73 / 40.89 <small>n=32</small></td><td>13.80 / 24.08 <small>n=32</small></td><td>13.85 / 20.78 <small>n=32</small></td></tr><tr><th scope="row">Publish with recording</th>
+      <td>2.30 / 6.71 <small>n=24</small></td><td>44.72 / 67.19 <small>n=24</small></td><td>7.73 / 10.10 <small>n=24</small></td><td>11.31 / 20.47 <small>n=24</small></td></tr><tr><th scope="row">Publish without recording</th>
+      <td>1.93 / 7.87 <small>n=24</small></td><td>46.76 / 64.28 <small>n=24</small></td><td>8.69 / 19.40 <small>n=24</small></td><td>13.87 / 21.08 <small>n=24</small></td></tr><tr><th scope="row">Merge independent roots</th>
+      <td>Unavailable</td><td>193.81 / 270.02 <small>n=12</small></td><td>11.22 / 21.74 <small>n=12</small></td><td>17.39 / 33.36 <small>n=12</small></td></tr><tr><th scope="row">Reject competing edits</th>
+      <td>Unavailable</td><td>192.94 / 272.33 <small>n=12</small></td><td>3.45 / 5.61 <small>n=12</small></td><td>3.83 / 5.91 <small>n=12</small></td></tr></tbody></table></div>
+  <div class="scroll"><table><caption>Changed JSON and storage footprint</caption><thead><tr>
+    <th scope="col">Scenario</th><th scope="col">PostgreSQL</th><th scope="col">PostgreSQL Blocks</th><th scope="col">Dolt</th><th scope="col">Dolt Blocks</th>
+    </tr></thead><tbody><tr><th scope="row">Small root property (bytes)</th>
+      <td>2,094</td><td>821</td><td>2,094</td><td>821</td></tr><tr><th scope="row">Wide root property (bytes)</th>
+      <td>77,649</td><td>783</td><td>77,649</td><td>783</td></tr><tr><th scope="row">Deep leaf property (bytes)</th>
+      <td>49,132</td><td>1,249</td><td>49,132</td><td>1,249</td></tr><tr><th scope="row">Oversized property (bytes)</th>
+      <td>65,773</td><td>65,792</td><td>65,773</td><td>65,792</td></tr><tr><th scope="row">Insert an early sibling (bytes)</th>
+      <td>78,197</td><td>826</td><td>78,197</td><td>826</td></tr><tr><th scope="row">Move a subtree (bytes)</th>
+      <td>141,536</td><td>416</td><td>141,536</td><td>416</td></tr><tr><th scope="row">Batch of 12 edits (bytes)</th>
+      <td>25,072</td><td>9,256</td><td>25,072</td><td>9,256</td></tr><tr><th scope="row">Storage above empty database after branching (MiB)</th>
+      <td>2.55</td><td>4.21</td><td>6.96</td><td>7.37</td></tr></tbody></table></div>
+  <p>Changed JSON reports the median of four samples per edit shape. PostgreSQL footprint uses pg_database_size. Dolt footprint sums native Noms files. The storage row subtracts the size of each freshly migrated database and excludes later shape and merge workloads.</p>
+</section>
+<section>
+  <h2>Concurrent editing</h2>
+  <p>100 simulated editor sessions share a branch with 260 Agreement roots and 32 generated commits. They poll, browse, and edit over 30 seconds. The burst sends one edit per client to a distinct root from the same starting revision.</p>
+  <div class="scroll"><table><caption>HTTP results and latency in milliseconds</caption><thead><tr>
+    <th scope="col">Scenario</th><th scope="col">PostgreSQL</th><th scope="col">PostgreSQL Blocks</th><th scope="col">Dolt</th><th scope="col">Dolt Blocks</th>
+    </tr></thead><tbody><tr><th scope="row">Paced reads succeeded / attempted</th>
+      <td>3,677 / 3,677</td><td>3,677 / 3,677</td><td>3,664 / 3,664</td><td>3,664 / 3,664</td></tr><tr><th scope="row">Paced read latency, median / p95</th>
+      <td>1.60 / 3.97 <small>n=3677</small></td><td>2.13 / 4.81 <small>n=3677</small></td><td>4.04 / 11.50 <small>n=3664</small></td><td>4.47 / 12.83 <small>n=3664</small></td></tr><tr><th scope="row">Paced edits accepted / attempted</th>
+      <td>200 / 200</td><td>200 / 200</td><td>200 / 200</td><td>200 / 200</td></tr><tr><th scope="row">Paced edit latency, median / p95</th>
+      <td>3.54 / 6.36 <small>n=200</small></td><td>3.87 / 7.35 <small>n=200</small></td><td>9.52 / 16.54 <small>n=200</small></td><td>9.69 / 18.87 <small>n=200</small></td></tr><tr><th scope="row">Paced HTTP 409 / 503 responses</th>
+      <td>0 / 0</td><td>0 / 0</td><td>0 / 0</td><td>0 / 0</td></tr><tr><th scope="row">Burst edits accepted / attempted</th>
+      <td>100 / 100</td><td>100 / 100</td><td>100 / 100</td><td>100 / 100</td></tr><tr><th scope="row">Burst latency, median / p95</th>
+      <td>71.25 / 116.34 <small>n=100</small></td><td>98.70 / 144.67 <small>n=100</small></td><td>336.05 / 498.32 <small>n=100</small></td><td>449.08 / 675.53 <small>n=100</small></td></tr><tr><th scope="row">Burst total elapsed time (ms)</th>
+      <td>122.72</td><td>150.77</td><td>526.97</td><td>704.14</td></tr><tr><th scope="row">Competing edits accepted / attempted</th>
+      <td>1 / 2</td><td>1 / 2</td><td>1 / 2</td><td>1 / 2</td></tr><tr><th scope="row">Publish the verified draft (ms)</th>
+      <td>94.28</td><td>93.29</td><td>189.83</td><td>201.40</td></tr></tbody></table></div>
+</section>
+<section>
+  <h2>Run details and evidence</h2>
+  <p>12th Gen Intel(R) Core(TM) i7-12800H, 20 logical processors, Windows. PostgreSQL 14.22, Dolt 2.7.4, Java 25.0.4.1, Node.js v22.17.1. The block target was 1,024 UTF-8 bytes for the measured workloads. The legacy and same-root merge fixtures used a 32 KiB target. Each HTTP instance used a pool of up to 32 database connections and allowed 128 concurrent requests.</p>
+  <p>Each workload ran once per profile. Engines, server, and traffic ran on the same machine and used loopback. The REST harness includes JSON transfer and decoding. Bulk job results include polling time. Percentiles summarize requests within this run. Storage and load will vary with model structure, history depth, and deployment.</p>
+  <p>Server JAR SHA-256 <code>99600a9cc85c6c16438c8d3a9eb104b338628089775e0e8de0b46aa8ebf354b9</code></p>
+  <div class="scroll"><table><caption>Raw measurements and check logs</caption><thead><tr>
+    <th scope="col">Scenario</th><th scope="col">PostgreSQL</th><th scope="col">PostgreSQL Blocks</th><th scope="col">Dolt</th><th scope="col">Dolt Blocks</th>
+    </tr></thead><tbody><tr><th scope="row">Store history and branches</th>
+      <td><a href="../build/scenario-benchmark-20261130/history-main-postgres.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/history-main-postgres-blocks.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/history-main-dolt.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/history-main-dolt-blocks.jsonl">JSONL</a></td></tr><tr><th scope="row">Recording recheck</th>
+      <td><a href="../build/scenario-benchmark-20261130/recheck-main-postgres.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/recheck-main-postgres-blocks.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/recheck-main-dolt.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/recheck-main-dolt-blocks.jsonl">JSONL</a></td></tr><tr><th scope="row">REST</th>
+      <td><a href="../build/scenario-benchmark-20261130/rest-postgres.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/rest-postgres-blocks.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/rest-dolt.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/rest-dolt-blocks.jsonl">JSONL</a></td></tr><tr><th scope="row">100-client workload</th>
+      <td><a href="../build/scenario-benchmark-20261130/concurrency/postgres.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/concurrency/postgres-blocks.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/concurrency/dolt.jsonl">JSONL</a></td><td><a href="../build/scenario-benchmark-20261130/concurrency/dolt-blocks.jsonl">JSONL</a></td></tr><tr><th scope="row">Agreement acceptance</th>
+      <td><a href="../build/scenario-benchmark-20261130/acceptance-verified/check-postgres/exercise/test.log">Log</a></td><td><a href="../build/scenario-benchmark-20261130/acceptance-verified/check-postgres-blocks/exercise/test.log">Log</a></td><td><a href="../build/scenario-benchmark-20261130/acceptance-verified/check-dolt/exercise/test.log">Log</a></td><td><a href="../build/scenario-benchmark-20261130/acceptance-verified/check-dolt-blocks/exercise/test.log">Log</a></td></tr><tr><th scope="row">Restart</th>
+      <td><a href="../build/scenario-benchmark-20261130/acceptance-verified/check-postgres/restart/test.log">Log</a></td><td><a href="../build/scenario-benchmark-20261130/acceptance-verified/check-postgres-blocks/restart/test.log">Log</a></td><td><a href="../build/scenario-benchmark-20261130/acceptance-verified/check-dolt/restart/test.log">Log</a></td><td><a href="../build/scenario-benchmark-20261130/acceptance-verified/check-dolt-blocks/restart/test.log">Log</a></td></tr><tr><th scope="row">Block storage and legacy</th>
+      <td>N/A</td><td><a href="../build/scenario-benchmark-20261130/acceptance-verified/postgres-blocks-check.log">Log</a></td><td>N/A</td><td><a href="../build/scenario-benchmark-20261130/acceptance-verified/dolt-blocks-check.log">Log</a></td></tr></tbody></table></div>
+</section>
+</main>
+</body>
+</html>

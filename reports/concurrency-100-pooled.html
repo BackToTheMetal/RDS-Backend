@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>100 users on one MPS branch</title>
+<style>
+  :root { color-scheme: light; --ink:#172e3a; --muted:#415d6a; --line:#d3e0e5; --paper:#f3f7f8; --teal:#176050; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.55 "Segoe UI",system-ui,sans-serif; }
+  .wrap { width:min(71rem,calc(100% - 2.5rem)); margin-inline:auto; }
+  header { background:linear-gradient(115deg,#142c37,#1d4549); color:#f5fbfd; padding-block:1.1rem 2.5rem; }
+  .top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.45rem 1.4rem; padding-bottom:.8rem; border-bottom:1px solid #5a757a; }
+  .brand { font-size:.89rem; font-weight:650; }
+  nav { display:flex; gap:.4rem 1rem; flex-wrap:wrap; font-size:.88rem; }
+  nav a { color:#e0eff1; }
+  h1 { font-size:clamp(2.1rem,5.9vw,3.8rem); line-height:1.08; letter-spacing:-.05em; margin:1.45rem 0 .55rem; }
+  header p { color:#d7e8ec; font-size:1.08rem; }
+  main { padding-block:1rem 2rem; }
+  section { background:white; border:1px solid var(--line); border-radius:.9rem; padding:clamp(.9rem,2vw,1.35rem); }
+  section + section { margin-top:.85rem; }
+  h2,h3,p { margin:0; }
+  h2 { font-size:clamp(1.35rem,2.8vw,1.85rem); letter-spacing:-.025em; line-height:1.2; }
+  h3 { font-size:1.08rem; margin-top:1rem; }
+  p { max-width:86ch; }
+  h2 + p, h3 + p, p + p { margin-top:.45rem; }
+  section p, ul { color:var(--muted); }
+  a { color:var(--teal); text-underline-offset:.17em; }
+  :focus-visible { outline:2px solid currentColor; outline-offset:.2rem; }
+  .summary { border-left:4px solid #398774; background:#ecf6f1; }
+  .figure { margin-top:.55rem; overflow:auto; border:1px solid var(--line); border-radius:.55rem; }
+  table { width:100%; min-width:42rem; border-collapse:collapse; font-size:.93rem; font-variant-numeric:tabular-nums; }
+  th,td { padding:.55rem .72rem; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+  tbody tr:last-child th,tbody tr:last-child td { border-bottom:0; }
+  thead { background:#e9f1f5; }
+  tbody th { white-space:nowrap; }
+  tbody tr:nth-child(even) { background:#f8fbfc; }
+  small { display:block; color:var(--muted); font-size:.81rem; }
+  .note { margin-top:.55rem; font-size:.88rem; }
+  .edit-bar { display:flex; height:.36rem; min-width:5rem; margin-top:.33rem; border-radius:1rem; overflow:hidden; background:#e6edf1; }
+  .edit-bar span { display:block; }
+  .accepted { background:#338575; }
+  .conflict { background:#c88b38; }
+  .busy { background:#607d90; }
+  .other { background:#b15662; }
+  .key { display:flex; align-items:center; flex-wrap:wrap; gap:.3rem .85rem; margin-top:.55rem; font-size:.84rem; color:var(--muted); }
+  .key span { display:inline-flex; gap:.33rem; align-items:center; }
+  .key i { width:.6rem; height:.6rem; border-radius:50%; }
+  code { font-size:.86em; overflow-wrap:anywhere; }
+  ul { margin:.5rem 0 0; padding-left:1.25rem; }
+  li + li { margin-top:.22rem; }
+  @media (max-width:31rem) { .wrap { width:calc(100% - 1.5rem); } }
+  @media print {
+    header,body { background:white; color:var(--ink); }
+    header p { color:var(--muted); }
+    .wrap { width:100%; } nav { display:none; }
+    table { min-width:0; } tr { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <span class="brand">MPS Persistence Testbed</span>
+    <nav aria-label="Report contents"><a href="#paced">Paced activity</a><a href="#burst">Edit burst</a><a href="#verification">Verification</a><a href="#method">Method</a></nav>
+  </div>
+  <h1>100 users on one MPS branch</h1>
+  <p>HTTP concurrency test across PostgreSQL, PostgreSQL Blocks, Dolt, and Dolt Blocks.</p>
+</div></header>
+<main class="wrap">
+  <section class="summary">
+    <h2>Result</h2>
+    <p>The four profiles accepted 175–184 edits each during paced activity. Successful reads ranged from 100.0% to 100.0%. Every profile accepted one of the 100 simultaneous edits submitted with the same revision. All four passed the checks for change-feed order, duplicate retry, and committed model content.</p>
+  </section>
+  <section id="paced">
+    <h2>Paced activity with 100 sessions</h2>
+    <p>Fifty sessions used desktop-style change polling and fifty used browser-style polling and browsing. Each user edited a different root and had two planned edit attempts.</p>
+    <h3>Read outcomes</h3>
+    <div class="figure" tabindex="0" role="region" aria-label="Paced read outcomes"><table>
+      <thead><tr><th scope="col">Profile</th><th scope="col">Reads OK / attempted</th><th scope="col">Success rate</th><th scope="col">Successful reads/s</th><th scope="col">503 busy</th><th scope="col">Other errors</th><th scope="col">Peak in flight, all calls</th></tr></thead>
+      <tbody><tr><th scope="row">PostgreSQL</th><td>3,676 / 3,676</td>
+  <td>100.0%</td><td>122.5</td>
+  <td>0</td><td>0</td><td>8</td></tr><tr><th scope="row">PostgreSQL Blocks</th><td>3,674 / 3,674</td>
+  <td>100.0%</td><td>122.5</td>
+  <td>0</td><td>0</td><td>10</td></tr><tr><th scope="row">Dolt</th><td>3,663 / 3,663</td>
+  <td>100.0%</td><td>122.1</td>
+  <td>0</td><td>0</td><td>11</td></tr><tr><th scope="row">Dolt Blocks</th><td>3,665 / 3,665</td>
+  <td>100.0%</td><td>122.2</td>
+  <td>0</td><td>0</td><td>11</td></tr></tbody>
+    </table></div>
+    <h3>Edit outcomes</h3>
+    <div class="figure" tabindex="0" role="region" aria-label="Paced edit outcomes"><table>
+      <thead><tr><th scope="col">Profile</th><th scope="col">Accepted / attempted</th><th scope="col">Users with an accepted edit</th><th scope="col">409 conflict</th><th scope="col">503 busy</th><th scope="col">Other errors</th><th scope="col">Accepted edit p95</th></tr></thead>
+      <tbody><tr><th scope="row">PostgreSQL</th><td><strong>175 / 200</strong>
+  <div class="edit-bar" aria-hidden="true"><span class="accepted" style="width:87.5%"></span><span class="conflict" style="width:12.5%"></span></div></td><td>98</td>
+  <td>25</td><td>0</td><td>0</td><td>5.6 ms</td></tr><tr><th scope="row">PostgreSQL Blocks</th><td><strong>183 / 200</strong>
+  <div class="edit-bar" aria-hidden="true"><span class="accepted" style="width:91.5%"></span><span class="conflict" style="width:8.5%"></span></div></td><td>98</td>
+  <td>17</td><td>0</td><td>0</td><td>6.4 ms</td></tr><tr><th scope="row">Dolt</th><td><strong>181 / 200</strong>
+  <div class="edit-bar" aria-hidden="true"><span class="accepted" style="width:90.5%"></span><span class="conflict" style="width:9.5%"></span></div></td><td>98</td>
+  <td>19</td><td>0</td><td>0</td><td>14.0 ms</td></tr><tr><th scope="row">Dolt Blocks</th><td><strong>184 / 200</strong>
+  <div class="edit-bar" aria-hidden="true"><span class="accepted" style="width:92%"></span><span class="conflict" style="width:8%"></span></div></td><td>99</td>
+  <td>16</td><td>0</td><td>0</td><td>14.2 ms</td></tr></tbody>
+    </table></div>
+    <div class="key"><span><i class="accepted"></i>Accepted</span><span><i class="conflict"></i>Conflict</span><span><i class="busy"></i>Busy</span><span><i class="other"></i>Other error</span></div>
+    <h3>Successful read latency</h3>
+    <div class="figure" tabindex="0" role="region" aria-label="Paced read latency"><table>
+      <thead><tr><th scope="col">Profile</th><th scope="col">Change feed</th><th scope="col">Root list</th><th scope="col">Node details</th></tr></thead>
+      <tbody><tr><th scope="row">PostgreSQL</th><td>1.7 ms <small>p95 3.7 ms · 3,276 successful</small></td><td>1.4 ms <small>p95 3.9 ms · 200 successful</small></td><td>1.4 ms <small>p95 3.7 ms · 200 successful</small></td></tr><tr><th scope="row">PostgreSQL Blocks</th><td>2.2 ms <small>p95 4.7 ms · 3,274 successful</small></td><td>1.6 ms <small>p95 4.9 ms · 200 successful</small></td><td>1.7 ms <small>p95 3.4 ms · 200 successful</small></td></tr><tr><th scope="row">Dolt</th><td>4.6 ms <small>p95 11.8 ms · 3,263 successful</small></td><td>5.0 ms <small>p95 19.0 ms · 200 successful</small></td><td>3.8 ms <small>p95 8.7 ms · 200 successful</small></td></tr><tr><th scope="row">Dolt Blocks</th><td>4.2 ms <small>p95 10.9 ms · 3,265 successful</small></td><td>4.3 ms <small>p95 17.2 ms · 200 successful</small></td><td>3.6 ms <small>p95 9.3 ms · 200 successful</small></td></tr></tbody>
+    </table></div>
+    <p class="note">Each cell gives the median, 95th percentile, and number of successful calls. Latency covers the request and response decoding on the load client. Slow responses reduce the rate at which these paced clients issue their next requests.</p>
+    <p class="note">Every paced read uses the working copy. Its branch lock covers the database head lookup, including during a change-feed poll. The timings include that lookup and any wait for the lock. <a href="../server/src/testbed/server/Workspace.java">Working-copy request path</a> · <a href="../server/src/testbed/server/WorkingCopies.java">Branch synchronization</a></p>
+  </section>
+  <section id="burst">
+    <h2>100 edits submitted at once</h2>
+    <p>All users sent an edit for a different root with the identical epoch and revision. The first accepted edit advances the shared revision. A later request reaching the revision check sees a stale revision and returns 409. The listener rejects requests beyond its 16-call admission limit with 503. <a href="../server/src/testbed/server/Draft.java">Draft revision check</a> · <a href="../server/src/testbed/server/HttpApp.java">Request admission</a></p>
+    <div class="figure" tabindex="0" role="region" aria-label="Synchronized edit burst"><table>
+      <thead><tr><th scope="col">Profile</th><th scope="col">Accepted</th><th scope="col">409 conflict</th><th scope="col">503 busy</th><th scope="col">Other errors</th><th scope="col">Peak in flight</th><th scope="col">Burst elapsed</th></tr></thead>
+      <tbody><tr><th scope="row">PostgreSQL</th><td>1</td><td>76</td><td>23</td>
+  <td>0</td><td>100</td><td>65.0 ms</td></tr><tr><th scope="row">PostgreSQL Blocks</th><td>1</td><td>50</td><td>49</td>
+  <td>0</td><td>100</td><td>55.8 ms</td></tr><tr><th scope="row">Dolt</th><td>1</td><td>28</td><td>71</td>
+  <td>0</td><td>100</td><td>61.0 ms</td></tr><tr><th scope="row">Dolt Blocks</th><td>1</td><td>22</td><td>77</td>
+  <td>0</td><td>100</td><td>44.2 ms</td></tr></tbody>
+    </table></div>
+    <p class="note">Peak in flight counts calls started by the load client before a response, including calls the server rejected.</p>
+  </section>
+  <section id="verification">
+    <h2>Accepted edits survived publication</h2>
+    <p>After each phase, the harness verified every acknowledged batch in the branch change feed and compared the complete draft with the expected model. It retried a successful batch and verified that its original result was returned with the revision unchanged. It then published the draft and reopened the same commit through a fresh branch to compare every root.</p>
+    <div class="figure" tabindex="0" role="region" aria-label="Post-run verification"><table>
+      <thead><tr><th scope="col">Profile</th><th scope="col">Published edits</th><th scope="col">Roots compared</th><th scope="col">Publish time, idle server</th><th scope="col">Raw data</th></tr></thead>
+      <tbody><tr><th scope="row">PostgreSQL</th><td>176</td>
+  <td>260</td><td>120.0 ms</td><td><a href="../build/concurrency-20261130-pool/postgres.jsonl">Requests and checks</a></td></tr><tr><th scope="row">PostgreSQL Blocks</th><td>184</td>
+  <td>260</td><td>85.5 ms</td><td><a href="../build/concurrency-20261130-pool/postgres-blocks.jsonl">Requests and checks</a></td></tr><tr><th scope="row">Dolt</th><td>182</td>
+  <td>260</td><td>196.6 ms</td><td><a href="../build/concurrency-20261130-pool/dolt.jsonl">Requests and checks</a></td></tr><tr><th scope="row">Dolt Blocks</th><td>185</td>
+  <td>260</td><td>194.5 ms</td><td><a href="../build/concurrency-20261130-pool/dolt-blocks.jsonl">Requests and checks</a></td></tr></tbody>
+    </table></div>
+  </section>
+  
+  <section id="method">
+    <h2>Test setup</h2>
+    <ul>
+      <li>260 Agreement roots and 32 generated commits per profile before load. Each profile used a fresh database with the same workload seed 5032026.</li>
+      <li>One editor JVM per profile, run sequentially. The client, editor, and database all ran on one Windows host over loopback. The run used a 2048 MiB Java heap limit and 1 KiB block targets.</li>
+      <li>30 seconds of paced activity per profile. Desktop and browser sessions paused about 700 ms and 1300 ms between polls, with jitter. Each client sent one request at a time. The burst launched all 100 edit calls together.</li>
+      <li>Load timing starts with a warmed draft and ends before the post-run checks. The report lists the idle publication time separately. This run measures the current single-editor server on a shared branch with one trial per profile.</li>
+    </ul>
+    <p class="note">30 November 2026 at 11:55 Amsterdam time · 12th Gen Intel(R) Core(TM) i7-12800H · 20 logical processors · Java 25.0.4.1 · postgres (PostgreSQL) 14.22 · dolt version 2.7.4 · Node v22.17.1.</p>
+    <p class="note">Server JAR SHA-256 <code>54d3d5a5c5d083b7ff60cbeec5b18b07f50f9b766e0afcbc98f099013071c850</code></p>
+    <p class="note"><a href="../build/concurrency-20261130-pool/host.json">Run metadata</a> · <a href="../benchmarks/run-concurrency.ps1">Runner</a> · <a href="../benchmarks/concurrency-workload.mjs">Load and verification code</a></p>
+  </section>
+</main>
+</body>
+</html>

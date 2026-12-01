@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Node blocks | MPS Persistence Testbed</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172d38;
+      --muted: #526675;
+      --line: #d1dee4;
+      --paper: #f2f6f7;
+      --white: #fff;
+      --accent: #096458;
+      --accent-wash: #eaf5f0;
+      --mono: Consolas, "SFMono-Regular", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 "Segoe UI", system-ui, sans-serif; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(2.2rem, 4.8vw, 3.5rem); line-height: 1.06; letter-spacing: -.056em; }
+    h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -.022em; }
+    h3 { font-size: 1rem; line-height: 1.3; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #188776; outline-offset: 3px; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    code, pre { font-family: var(--mono); }
+    p code, li code { font-size: .92em; background: #ecf2f3; border-radius: 4px; padding: 1px 4px; }
+    .wrap { width: min(1280px, calc(100% - 60px)); margin-inline: auto; }
+    .masthead { background: #132b36; color: #edf7fa; }
+    .masthead .wrap { display: flex; min-height: 60px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 20px; }
+    .brand { font-weight: 650; }
+    .masthead nav { display: flex; gap: 17px; flex-wrap: wrap; }
+    .masthead a { color: #c7e4e8; font-size: .86rem; }
+    .hero { padding-block: 32px 28px; border-bottom: 1px solid var(--line); background: linear-gradient(110deg, #fff 47%, #e4f2ee); }
+    .hero p { margin-top: 12px; max-width: 74ch; color: var(--muted); }
+    main.wrap { padding-block: 24px 38px; }
+    .controls { display: flex; gap: 9px 16px; flex-wrap: wrap; align-items: end; margin-bottom: 15px; }
+    .controls label, .hint-tools label { display: grid; gap: 4px; font-weight: 650; font-size: .86rem; }
+    select, input[type="text"], textarea, .action {
+      min-height: 36px; background: var(--white); border: 1px solid #abc0c8; border-radius: 6px; padding: 5px 10px;
+    }
+    select { min-width: 115px; }
+    .action:hover:not(:disabled) { border-color: #428879; background: #f3f9f7; }
+    .action.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 650; }
+    .action.primary:hover:not(:disabled) { background: #074c42; }
+    .action[aria-pressed="true"] { color: #08594d; background: #e4f4ed; border-color: #387e70; }
+    .action:disabled { opacity: .45; cursor: default; }
+    #edit-description { flex-basis: 100%; color: var(--muted); font-size: .88rem; }
+    .controls .row { margin-left: auto; }
+    .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+    .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 19px; }
+    .option { display: grid; text-align: left; gap: 7px; align-content: start; padding: 13px 15px; border: 1px solid var(--line); border-radius: 9px; background: var(--white); }
+    .option:hover { border-color: #6a9c98; }
+    .option[aria-pressed="true"] { background: var(--accent-wash); border-color: #1b7464; box-shadow: inset 0 0 0 1px #1b7464; }
+    .option strong { font-size: 1rem; }
+    .option .reason { color: var(--muted); font-size: .86rem; }
+    .option .impact { color: var(--accent); font-size: .86rem; font-weight: 680; font-variant-numeric: tabular-nums; }
+    .panel { min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: 10px; }
+    .workspace-header { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 9px 15px; margin: 0 0 11px; }
+    #summary { color: var(--muted); font-size: .87rem; font-variant-numeric: tabular-nums; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 350px); gap: 13px; align-items: start; }
+    .panel header { padding: 13px 15px; border-bottom: 1px solid var(--line); }
+    .panel header p { font-size: .83rem; color: var(--muted); margin-top: 3px; }
+    .xml-scroll { max-height: 650px; overflow: auto; background: #fcfdfd; border-radius: 0 0 10px 10px; }
+    .xml-lines { min-width: max-content; padding-block: 5px; }
+    .xml-line {
+      display: grid; grid-template-columns: 66px 14px 1fr; align-items: center; min-height: 24px;
+      font: 13px/1.63 var(--mono); background: hsl(var(--hue) 56% 95%);
+      border-left: 4px solid hsl(var(--hue) 49% 62%); padding-inline: 7px 13px;
+    }
+    .xml-line.selected { background: hsl(var(--hue) 62% 87%); border-left-color: hsl(var(--hue) 56% 40%); }
+    .xml-line .node-select { display: none; }
+    .xml-lines.editing .xml-line { grid-template-columns: 23px 78px 14px 1fr; }
+    .xml-lines.editing .node-select { display: inline-block; accent-color: var(--accent); }
+    .xml-line .node-select:focus-visible { outline-offset: 1px; }
+    .xml-line[data-selected="true"] code { font-weight: 700; }
+    .xml-line.closing .block-code { visibility: hidden; }
+    .block-code {
+      justify-self: start; border-radius: 4px; padding: 0 5px; color: hsl(var(--hue) 63% 25%);
+      background: hsl(var(--hue) 52% 87%); font: 11px/1.7 var(--mono); font-weight: 700;
+      max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .xml-line code { white-space: pre; color: #172d38; }
+    .mark-change { color: #964300; font: 12px/1 var(--mono); font-weight: 700; }
+    .legend { display: flex; gap: 7px; align-items: baseline; color: var(--muted); font-size: .82rem; }
+    .selection-tools, .hint-tools { display: grid; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: #f3f9f7; }
+    .selection-tools { gap: 4px; }
+    .selection-tools .action, .hint-tools .action { min-height: 30px; padding: 3px 8px; font-size: .82rem; }
+    .selection-tools p, .hint-tools p { color: var(--muted); font-size: .79rem; }
+    .hint-tools input { width: 100%; }
+    .hint-tools .feedback, dialog .feedback { color: var(--accent); }
+    .hint-tools .feedback.error, dialog .feedback.error { color: #953b29; }
+    #block-list { display: grid; max-height: 300px; overflow: auto; gap: 5px; padding: 8px; }
+    .block-row {
+      display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 7px 9px;
+      text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: .8rem;
+    }
+    .block-row:hover { border-color: #7daba2; }
+    .block-row[aria-pressed="true"] { border-color: #367d71; background: #f3f9f7; }
+    .block-info { display: grid; min-width: 0; }
+    .block-name { overflow-wrap: anywhere; font-weight: 650; }
+    .block-size { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .block-change { color: #286259; font-weight: 650; }
+    .block-change.written { color: #86430a; }
+    .payload { border-top: 1px solid var(--line); padding: 12px 13px 13px; }
+    .payload pre, .example {
+      max-height: 245px; overflow: auto; padding: 10px 11px; margin: 8px 0 0; border: 1px solid #dbe5e8;
+      border-radius: 6px; background: #f5f8f9; color: #203d4a; font: 12px/1.6 var(--mono);
+    }
+    .payload pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #removed { margin: 2px 12px 8px; color: #86430a; font-size: .79rem; }
+    .method { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; padding: 15px 17px; margin-top: 14px; }
+    .method ol, .storage ul { margin: 8px 0 0; padding-left: 22px; }
+    .method li + li, .storage li + li { margin-top: 4px; }
+    .method p, .storage p { color: var(--muted); margin-top: 7px; }
+    .storage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; margin-top: 22px; }
+    .storage article { padding: 16px 18px; }
+    .storage .example { max-height: none; white-space: pre-wrap; }
+    dialog {
+      width: min(640px, calc(100% - 28px)); max-height: calc(100dvh - 28px); overflow: auto;
+      border: 1px solid var(--line); border-radius: 9px; color: var(--ink); padding: 18px;
+    }
+    dialog::backdrop { background: #132b3673; }
+    dialog form { display: grid; gap: 10px; }
+    dialog p { color: var(--muted); }
+    textarea {
+      width: 100%; min-height: 190px; padding: 8px; resize: vertical; font: .83rem/1.5 var(--mono);
+    }
+    .sources { margin-top: 17px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: .83rem; }
+    [hidden] { display: none !important; }
+    @media (max-width: 850px) {
+      .workspace { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); }
+      .wrap { width: calc(100% - 32px); }
+    }
+    @media (max-width: 690px) {
+      .workspace, .method, .storage { grid-template-columns: minmax(0, 1fr); }
+      .options { gap: 6px; }
+      .option { gap: 3px; padding: 8px; }
+      .option strong { font-size: .87rem; }
+      .option .reason { display: none; }
+      .option .impact { font-size: .74rem; }
+      .controls .row { margin-left: 0; }
+      .masthead .wrap { padding-block: 9px; }
+      .hero { padding-block: 22px; }
+      .xml-scroll { max-height: 420px; }
+      #block-list { max-height: 235px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <span class="brand">MPS Persistence Testbed</span>
+      <nav aria-label="Other reports"><a href="database.html#dolt">Database diagram</a><a href="rest-api.html">REST API</a></nav>
+    </div>
+  </header>
+  <div class="hero">
+    <div class="wrap">
+      <h1>Split a root tree into node blocks</h1>
+      <p>The Dolt adapter sends the full <code>roots.tree</code> JSON value when a root changes. Compare three ways to split a tree into smaller blocks, or mark the nodes you want to keep together.</p>
+    </div>
+  </div>
+  <main class="wrap">
+    <div class="controls">
+      <label for="fixture">Tree
+        <select id="fixture">
+          <option value="agreement">Agreement plan</option>
+          <option value="wide">Flat root · 100 children</option>
+          <option value="large">Large subtrees · 3 sections</option>
+          <option value="deep">Deep tree · 40 levels</option>
+          <option value="single">Single node</option>
+          <option value="custom" hidden disabled>Loaded XML</option>
+        </select>
+      </label>
+      <label id="scenario-field" for="edit">Edit
+        <select id="edit">
+          <option value="original">Original tree</option>
+          <option value="rename">Rename a value</option>
+          <option value="insert" selected>Insert a date override</option>
+          <option value="move">Move a posting rule</option>
+        </select>
+      </label>
+      <label for="limit">Block size target
+        <select id="limit">
+          <option value="360">360 B</option>
+          <option value="480">480 B</option>
+          <option value="640">640 B</option>
+          <option value="1024" selected>1 KiB</option>
+          <option value="4096">4 KiB</option>
+          <option value="32768">32 KiB</option>
+        </select>
+      </label>
+      <div class="row">
+        <button type="button" class="action" id="open-xml">Load XML</button>
+        <button type="button" class="action" id="edit-blocks" aria-pressed="false" aria-controls="layout-details">Block editor</button>
+      </div>
+      <p id="edit-description"></p>
+    </div>
+    <div class="options" id="layout-options" role="group" aria-label="Block layout">
+      <button type="button" class="option" data-layout="packed" aria-pressed="false" aria-controls="layout-details">
+        <strong>Tree-order pages</strong>
+        <span class="reason">Fill pages in depth-first order.</span>
+        <span class="impact"></span>
+      </button>
+      <button type="button" class="option" data-layout="subtree" aria-pressed="true" aria-controls="layout-details">
+        <strong>Subtree blocks</strong>
+        <span class="reason">Keep a section of the tree together.</span>
+        <span class="impact"></span>
+      </button>
+      <button type="button" class="option" data-layout="hashed" aria-pressed="false" aria-controls="layout-details">
+        <strong>Node ID buckets</strong>
+        <span class="reason">Place nodes by a prefix of their ID hash.</span>
+        <span class="impact"></span>
+      </button>
+    </div>
+    <section id="layout-details" aria-labelledby="layout-title">
+      <div class="workspace-header">
+        <h2 id="layout-title"></h2>
+        <p id="summary" role="status"></p>
+      </div>
+      <div class="workspace">
+        <article class="panel">
+          <header>
+            <h3 id="xml-heading">Tree XML</h3>
+            <p class="legend"><span class="mark-change" aria-hidden="true">●</span> Edited or new node. The label and color show its block.</p>
+          </header>
+          <div class="selection-tools" id="selection-tools" hidden>
+            <div class="row">
+              <strong id="selection-count" role="status">0 selected</strong>
+              <button type="button" class="action" id="select-descendants">Include descendants</button>
+              <button type="button" class="action" id="clear-selection">Clear selection</button>
+            </div>
+            <p>Check nodes to select them. Hold Shift to select a range in tree order.</p>
+          </div>
+          <div class="xml-scroll" id="xml-scroll" tabindex="0" aria-label="Highlighted XML"><div id="tree-xml" class="xml-lines"></div></div>
+        </article>
+        <aside class="panel" aria-labelledby="block-heading">
+          <header>
+            <h3 id="block-heading">Blocks</h3>
+            <p>Select a block to highlight its nodes and inspect its payload.</p>
+          </header>
+          <div class="hint-tools" id="hint-tools" hidden>
+            <label for="hint-name">Block name
+              <input id="hint-name" type="text" maxlength="80" placeholder="e.g. Billing rules">
+            </label>
+            <div class="row">
+              <button type="button" class="action primary" id="create-block">Create block</button>
+              <button type="button" class="action" id="add-to-block">Add to block</button>
+              <button type="button" class="action" id="remove-from-block">Release selected nodes</button>
+            </div>
+            <div class="row">
+              <button type="button" class="action" id="rename-block">Rename block</button>
+              <button type="button" class="action" id="release-block">Release block</button>
+              <button type="button" class="action" id="share-hints">Export hints</button>
+            </div>
+            <p id="hint-feedback" class="feedback" role="status"></p>
+          </div>
+          <div id="block-list" role="group" aria-label="Storage blocks"></div>
+          <p id="removed" hidden></p>
+          <section class="payload" aria-labelledby="payload-title">
+            <h3 id="payload-title">Block payload</h3>
+            <pre id="block-xml" tabindex="0" aria-labelledby="payload-title"></pre>
+          </section>
+        </aside>
+      </div>
+      <div class="panel method">
+        <section>
+          <h3>How the layout works</h3>
+          <ol id="steps"></ol>
+        </section>
+        <section>
+          <h3>Where it fits</h3>
+          <p id="tradeoff"></p>
+          <p id="hash-source" hidden><a href="https://research.ibm.com/publications/extendible-hashinga-fast-access-method-for-dynamic-files">Research on extendible hashing</a></p>
+        </section>
+      </div>
+    </section>
+    <div class="storage">
+      <article class="panel">
+        <h2>How this fits Dolt</h2>
+        <p>Keep one versioned row per block. Each node record carries its parent ID, containment role, and sibling order key. A parent stays compact even when it has hundreds of children.</p>
+        <pre class="example"><code>node_blocks(repo_id, root_id, block_id, payload)
+PRIMARY KEY (repo_id, root_id, block_id)</code></pre>
+        <p>Load the root’s blocks and use the parent IDs and sibling order keys in the records to reconstruct the tree. Gaps between the keys let nearby insertions keep existing order keys. Write affected blocks in one Dolt commit.</p>
+      </article>
+      <article class="panel">
+        <h2>How subtree blocks handle different trees</h2>
+        <ul>
+          <li><strong>Small subtree</strong> fits in one block. Keep it together even if that leaves space in the previous block.</li>
+          <li><strong>Large subtree</strong> spans several blocks. Keep each child subtree intact when it fits and continue the rest in tree order.</li>
+          <li><strong>Wide or flat tree</strong> groups adjacent leaf siblings into blocks. Initial packing can share the last few siblings across the final two blocks.</li>
+          <li><strong>Deep tree</strong> groups successive parents and children into runs. The first node in the next block links back by parent ID.</li>
+          <li><strong>Oversized node</strong> gets its own block when its properties push the record above the target. The block contains all of the node’s properties.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="sources">The byte totals count the UTF‑8 XML records used by this example. Dolt can share physical chunks within a JSON value across versions. <a href="https://www.dolthub.com/blog/2024-07-15-json-prolly-trees/">Dolt’s JSON storage</a></p>
+    <noscript><p>Enable JavaScript to compare edits and inspect the block XML.</p></noscript>
+  </main>
+  <dialog id="xml-dialog" aria-labelledby="load-title">
+    <form id="xml-form">
+      <h2 id="load-title">Load an XML tree</h2>
+      <label for="xml-input">Paste an XML element or an MPS model</label>
+      <textarea id="xml-input" spellcheck="false" required></textarea>
+      <p id="load-feedback" class="feedback error" role="status"></p>
+      <div class="row">
+        <button type="submit" class="action primary">Load into editor</button>
+        <button type="button" class="action" id="cancel-load">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <form method="dialog">
+      <h2 id="export-title">Export block hints</h2>
+      <p>The JSON includes your named blocks, node IDs, and source XML. Attach it in chat or paste the JSON to share your hints.</p>
+      <textarea id="hints-json" aria-label="Hint JSON" spellcheck="false" readonly></textarea>
+      <p id="export-feedback" class="feedback" role="status"></p>
+      <div class="row">
+        <button type="button" class="action primary" id="download-hints">Download JSON</button>
+        <button type="button" class="action" id="copy-hints">Copy JSON</button>
+        <button class="action">Close</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+    const layouts = {
+      packed: {
+        title: 'Tree-order pages',
+        steps: [
+          'Walk the tree depth-first and serialize one record per node, including its parent and order key.',
+          'Add records to the current page until the next record would exceed the byte target. Then start a new page.',
+          'Use page numbers as keys. Repack from the first page touched by an edit.',
+        ],
+        tradeoff: 'A simple baseline with good locality for a full-tree read. An insertion near the front can shift records across several later pages.',
+      },
+      subtree: {
+        title: 'Subtree blocks',
+        steps: [
+          'Walk in tree order. Keep a whole subtree together when its records fit in one block.',
+          'If the subtree is too large, pack its parent record and continue through its children. A record above the target gets its own block.',
+          'Anchor each block at its first node. Retain surviving boundaries on edits and add a boundary when the available bytes run out.',
+        ],
+        tradeoff: 'Opening a section often needs fewer block reads because closely related nodes stay together. Uneven subtrees can leave spare space in some blocks.',
+      },
+      hashed: {
+        title: 'Node ID buckets',
+        steps: [
+          'Hash each stable node ID and group nodes that share the same first bit. Use that prefix as the block key.',
+          'Split an oversized bucket by the next bit until each bucket fits. Retain existing split points across edits.',
+          'Locate a node through its hash prefix. Its parent, role, and order key record where it belongs.',
+        ],
+        tradeoff: 'A property edit usually touches one bucket. Tree regions can be spread across several buckets, and an insert may split a full bucket.',
+      },
+    };
+
+    const edits = {
+      original: 'The 15-node plan before any edits.',
+      rename: 'Rename the value at n02. The reference from n08 still points to its stable ID.',
+      insert: 'Insert n16 ahead of the existing dates under n02. It uses an order key in the gap before n03.',
+      move: 'Move the n11 posting rule and its child from n10 to n05. The incoming link of n11 changes.',
+    };
+
+    const fixtures = {
+      agreement: { name: 'Agreement plan', description: '' },
+      wide: { name: 'Flat root', description: 'One parent has 100 direct children. The planner groups consecutive siblings into blocks.' },
+      large: { name: 'Large subtrees', description: 'Three sections each contain three folders of eight leaves. The planner groups whole folders when their records fit.' },
+      deep: { name: 'Deep tree', description: 'A single chain goes 40 levels deep. Block boundaries cut between adjacent nodes in the chain.' },
+      single: { name: 'Single node', description: 'One node with no contained nodes forms one block.' },
+      custom: { name: 'Loaded XML', description: 'Group your own XML nodes and export the preferred blocks as hints.' },
+    };
+    const root = 'n01';
+    const sample = [
+      ['n01', 'Plan', { name: 'Regular' }, [['value', 'n02'], ['event', 'n05'], ['event', 'n10'], ['event', 'n13']]],
+      ['n02', 'Value', { name: 'BASE_RATE', unit: 'USD_KWH' }, [['schedule', 'n03'], ['schedule', 'n04']]],
+      ['n03', 'RateAtDate', { date: '1999-10-01', amount: '10.0' }, []],
+      ['n04', 'RateAtDate', { date: '1999-12-01', amount: '12.0' }, []],
+      ['n05', 'Event', { type: 'USAGE', taxable: 'true' }, [['postingRule', 'n06']]],
+      ['n06', 'PostingRule', { account: 'base-usage' }, [['amount', 'n07']]],
+      ['n07', 'Multiply', {}, [['left', 'n08'], ['right', 'n09']]],
+      ['n08', 'ValueReference', { valueRef: 'n02' }, []],
+      ['n09', 'EventVariable', { name: 'usage' }, []],
+      ['n10', 'Event', { type: 'SERVICE_CALL', taxable: 'true' }, [['postingRule', 'n11']]],
+      ['n11', 'PostingRule', { account: 'service' }, [['amount', 'n12']]],
+      ['n12', 'Money', { amount: '0.50', unit: 'USD' }, []],
+      ['n13', 'Event', { type: 'TAX', taxable: 'false' }, [['postingRule', 'n14']]],
+      ['n14', 'PostingRule', { account: 'tax' }, [['amount', 'n15']]],
+      ['n15', 'Rate', { amount: '0.055' }, []],
+    ];
+    const $ = selector => document.querySelector(selector);
+    const encoder = new TextEncoder();
+    const number = new Intl.NumberFormat();
+    const hues = [158, 216, 36, 278, 344, 181, 70, 247, 17, 192, 115, 308];
+    const bytes = value => `${number.format(value)} B`;
+    const xmlEscape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
+      .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\r', '&#13;')
+      .replaceAll('\n', '&#10;').replaceAll('\t', '&#9;');
+    let layout = 'subtree';
+
+    function attributesXml(attributes) {
+      return [...attributes].map(([key, value]) => ` ${key}="${xmlEscape(String(value))}"`).join('');
+    }
+
+    function startTag(record) {
+      const role = record.builtIn && record.role ? [['role', record.role]] : [];
+      return `<${record.tag}${attributesXml([...record.attributes, ...role])}`;
+    }
+
+    function recordXml(record) {
+      const placement = record.parent === null ? [] : [['parent', record.parent], ['order', record.order]];
+      if (record.builtIn) return `${startTag(record)}${attributesXml(placement)} />\n`;
+      const edge = record.role ? [...placement, ['role', record.role]] : placement;
+      const parts = record.details.map(part => `  <part before="${part.before}">${xmlEscape(part.xml)}</part>\n`);
+      return `<record${attributesXml([['id', record.id], ...edge])}>\n  <element>${xmlEscape(startTag(record) + ' />')}</element>\n${parts.join('')}</record>\n`;
+    }
+
+    function prepareModel(records, roots) {
+      const ordered = [];
+      const pending = roots.toReversed().map(id => ({ id, parent: null, order: null, role: null, depth: 0 }));
+      let total = 0;
+      while (pending.length) {
+        const frame = pending.pop();
+        const node = records.get(frame.id);
+        if (frame.close) {
+          node.subtree.end = ordered.length;
+          node.subtree.bytes = total - frame.offset;
+          continue;
+        }
+        Object.assign(node, { parent: frame.parent, order: frame.order, role: frame.role, depth: frame.depth });
+        node.subtree = { start: ordered.length, end: 0, bytes: 0 };
+        node.xml = recordXml(node);
+        node.bytes = encoder.encode(node.xml).length;
+        ordered.push(node);
+        pending.push({ id: frame.id, close: true, offset: total });
+        total += node.bytes;
+        for (const [role, id, order] of node.children.toReversed()) {
+          pending.push({ id, role, parent: node.id, order, depth: node.depth + 1 });
+        }
+      }
+      return { records, ordered, roots, total };
+    }
+
+    function exampleRows(fixture) {
+      if (fixture === 'agreement') return sample;
+      if (fixture === 'single') return [[root, 'Note', { text: 'One record' }, []]];
+      if (fixture === 'deep') {
+        const ids = Array.from({ length: 40 }, (_, index) => `n${String(index + 1).padStart(2, '0')}`);
+        return ids.map((id, index) => [id, 'Scope', { level: String(index + 1) }, ids[index + 1] ? [['body', ids[index + 1]]] : []]);
+      }
+      if (fixture === 'wide') {
+        const leaves = Array.from({ length: 100 }, (_, index) =>
+          [`w${String(index + 1).padStart(3, '0')}`, 'Item', { name: `Item ${index + 1}` }, []]);
+        return [[root, 'Catalog', { name: '100 children' }, leaves.map(([id]) => ['item', id])], ...leaves];
+      }
+
+      const rows = [[root, 'Model', { name: 'Large sections' }, []]];
+      for (const suffix of ['a', 'b', 'c']) {
+        const section = [`s-${suffix}`, 'Section', { name: suffix.toUpperCase() }, []];
+        rows[0][3].push(['section', section[0]]);
+        rows.push(section);
+        for (let index = 1; index <= 3; index++) {
+          const folder = [`${section[0]}-${index}`, 'Folder', { name: `Folder ${index}` }, []];
+          section[3].push(['folder', folder[0]]);
+          rows.push(folder);
+          for (let leaf = 1; leaf <= 8; leaf++) {
+            const id = `${folder[0]}-${leaf}`;
+            folder[3].push(['item', id]);
+            rows.push([id, 'Item', { name: `Item ${leaf}` }, []]);
+          }
+        }
+      }
+      return rows;
+    }
+
+    function exampleRecord(id, concept, attrs, children) {
+      const attributes = new Map([['id', id], ['concept', concept], ...Object.entries(attrs)]);
+      const edges = children.map(([role, child], index) => [role, child, (index + 1) * 1024]);
+      return { id, tag: 'node', attributes, children: edges, details: [], builtIn: true };
+    }
+
+    function model(fixture, edit = 'original') {
+      const records = new Map(exampleRows(fixture).map(row => [row[0], exampleRecord(...row)]));
+      if (edit === 'rename') records.get('n02').attributes.set('name', 'TIME_OF_USE_RATE');
+      if (edit === 'insert') {
+        records.set('n16', exampleRecord('n16', 'RateAtDate', { date: '1999-08-01', amount: '8.0' }, []));
+        records.get('n02').children.unshift(['schedule', 'n16', 512]);
+      }
+      if (edit === 'move') {
+        const [role, id] = records.get('n10').children.shift();
+        records.get('n05').children.push([role, id, 2048]);
+      }
+      return prepareModel(records, [root]);
+    }
+
+    function makeBlock(id, records) {
+      const canonical = [...records].sort((a, b) => a.id.localeCompare(b.id));
+      const payload = canonical.map(record => record.xml).join('');
+      return { id, records: canonical, payload, bytes: encoder.encode(payload).length };
+    }
+
+    function packedBlocks(tree, limit) {
+      const blocks = [];
+      let page = [], size = 0;
+      const flush = () => blocks.push(makeBlock(`P${blocks.length + 1}`, page));
+      for (const node of tree.ordered) {
+        if (page.length && size + node.bytes > limit) {
+          flush();
+          page = [];
+          size = 0;
+        }
+        page.push(node);
+        size += node.bytes;
+      }
+      if (page.length) flush();
+      return { blocks };
+    }
+
+    function subtreeBlocks(tree, limit, prior) {
+      const pages = [];
+      const anchors = new Set(prior?.blocks.map(block => block.anchor));
+      const nextAnchor = new Uint32Array(tree.ordered.length);
+      let boundary = tree.ordered.length;
+      for (let index = tree.ordered.length - 1; index >= 0; index--) {
+        nextAnchor[index] = boundary;
+        if (anchors.has(tree.ordered[index].id)) boundary = index;
+      }
+
+      let page = [], size = 0;
+      function flush() {
+        pages.push(page);
+        page = [];
+        size = 0;
+      }
+      for (let index = 0; index < tree.ordered.length;) {
+        const node = tree.ordered[index];
+        const whole = node.subtree.bytes <= limit && nextAnchor[index] >= node.subtree.end;
+        const end = whole ? node.subtree.end : index + 1;
+        const needed = whole ? node.subtree.bytes : node.bytes;
+        if (page.length && (size + needed > limit || anchors.has(node.id))) flush();
+        for (; index < end; index++) {
+          page.push(tree.ordered[index]);
+        }
+        size += needed;
+      }
+      if (page.length) flush();
+      if (!prior) balanceSiblingTail(pages, limit);
+      return { blocks: pages.map(records => {
+        const anchor = records[0].id;
+        return { ...makeBlock(`S-${anchor}`, records), anchor };
+      }) };
+    }
+
+    function balanceSiblingTail(pages, limit) {
+      const tail = pages.at(-1), previous = pages.at(-2);
+      if (!previous || tail.length !== 1 || tail[0].children.length || tail[0].parent === null) return;
+      let tailSize = tail[0].bytes;
+      let previousSize = previous.reduce((total, node) => total + node.bytes, 0);
+      while (previous.length > 1) {
+        const node = previous.at(-1);
+        if (node.children.length || node.parent !== tail[0].parent ||
+            tailSize + node.bytes > limit || tailSize + node.bytes > previousSize - node.bytes) break;
+        tail.unshift(previous.pop());
+        tailSize += node.bytes;
+        previousSize -= node.bytes;
+      }
+    }
+
+    function idBits(id) {
+      let hash = 0x811c9dc5;
+      for (const byte of encoder.encode(id)) hash = Math.imul(hash ^ byte, 0x01000193);
+      hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+      hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+      return ((hash ^ (hash >>> 16)) >>> 0).toString(2).padStart(32, '0');
+    }
+
+    function hashedBlocks(tree, limit, prior) {
+      const blocks = [];
+      const splits = new Set(prior?.splits);
+      const hashes = new Map(tree.ordered.map(node => [node.id, idBits(node.id)]));
+      function bucket(prefix, nodes) {
+        if (!nodes.length) return;
+        const size = nodes.reduce((sum, node) => sum + node.bytes, 0);
+        const overflow = size > limit && nodes.length > 1 && prefix.length < 32;
+        if (prefix === '' || splits.has(prefix) || overflow) {
+          splits.add(prefix);
+          const left = [], right = [];
+          for (const node of nodes) (hashes.get(node.id)[prefix.length] === '0' ? left : right).push(node);
+          bucket(prefix + '0', left);
+          bucket(prefix + '1', right);
+        } else {
+          blocks.push(makeBlock(`H-${prefix}`, nodes));
+        }
+      }
+      bucket('', tree.ordered);
+      return { blocks, splits };
+    }
+
+    const algorithms = { packed: packedBlocks, subtree: subtreeBlocks, hashed: hashedBlocks };
+    function compare(algorithm, original, tree, limit) {
+      const before = algorithm(original, limit);
+      const after = algorithm(tree, limit, before);
+      const previous = new Map(before.blocks.map(block => [block.id, block]));
+      const huesById = new Map();
+      for (const block of [...before.blocks, ...after.blocks]) {
+        if (!huesById.has(block.id)) huesById.set(block.id, hues[huesById.size % hues.length]);
+      }
+      const owners = new Map();
+      const blocks = after.blocks.map(block => {
+        const old = previous.get(block.id);
+        previous.delete(block.id);
+        const result = { ...block, hue: huesById.get(block.id), change: !old ? 'New' : old.payload === block.payload ? 'Reused' : 'Updated' };
+        for (const node of block.records) owners.set(node.id, result);
+        return result;
+      });
+      const writes = blocks.filter(block => block.change !== 'Reused');
+      return { blocks, owners, writes, removed: [...previous.keys()], written: writes.reduce((total, block) => total + block.bytes, 0) };
+    }
+
+    function parseXml(source) {
+      const doc = new DOMParser().parseFromString(source, 'application/xml');
+      const errorNamespaces = ['http://www.mozilla.org/newlayout/xml/parsererror.xml', 'http://www.w3.org/1999/xhtml'];
+      if (!doc.documentElement || errorNamespaces.some(namespace => doc.getElementsByTagNameNS(namespace, 'parsererror').length)) {
+        throw new Error('Enter a well-formed XML tree.');
+      }
+      const top = doc.documentElement;
+      const modelRoots = top.localName === 'model' ? [...top.children].filter(child => child.localName === 'node') : [];
+      const roots = modelRoots.length ? modelRoots : [top];
+      const mps = roots.every(node => node.localName === 'node');
+      const isNode = element => !mps || element.localName === 'node';
+      const sourceId = element => element.getAttribute('id') || element.getAttribute('xml:id') || '';
+      const paths = new Map([[top, '/1']]);
+      if (modelRoots.length) {
+        [...top.children].forEach((child, index) => paths.set(child, `/1/${index + 1}`));
+      }
+      const elements = [];
+      const idCounts = new Map();
+      const waiting = roots.toReversed();
+      while (waiting.length) {
+        const element = waiting.pop();
+        elements.push(element);
+        const id = sourceId(element);
+        if (id) idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
+        const children = [...element.children];
+        for (let index = children.length - 1; index >= 0; index--) {
+          const child = children[index];
+          if (!isNode(child)) continue;
+          paths.set(child, `${paths.get(element)}/${index + 1}`);
+          waiting.push(child);
+        }
+      }
+
+      const ids = new Map();
+      const used = new Set(idCounts.keys());
+      const nodes = new Set(elements);
+      for (const element of elements) {
+        const id = sourceId(element);
+        let key = id;
+        if (!id || idCounts.get(id) !== 1) {
+          key = '@' + paths.get(element);
+          while (used.has(key)) key = '@' + key;
+        }
+        used.add(key);
+        ids.set(element, key);
+      }
+      const serializer = new XMLSerializer();
+      const records = new Map();
+      for (const element of elements) {
+        const id = ids.get(element);
+        const children = [], details = [];
+        for (const child of element.childNodes) {
+          if (nodes.has(child)) {
+            children.push([child.getAttribute('role'), ids.get(child), (children.length + 1) * 1024]);
+          } else if (child.nodeType !== 3 || child.nodeValue.trim()) {
+            details.push({ before: children.length, xml: serializer.serializeToString(child) });
+          }
+        }
+        records.set(id, {
+          id, sourceId: sourceId(element) || null, path: paths.get(element), tag: element.tagName,
+          attributes: new Map([...element.attributes].map(attr => [attr.name, attr.value])),
+          children, details, builtIn: false,
+        });
+      }
+      return prepareModel(records, roots.map(element => ids.get(element)));
+    }
+
+    function* xmlLines(tree) {
+      const pending = tree.roots.toReversed().map(id => ({ node: tree.records.get(id) }));
+      while (pending.length) {
+        const { node, xml } = pending.pop();
+        if (xml !== undefined) {
+          yield { node, xml, continuation: true };
+          continue;
+        }
+        const opening = startTag(node);
+        if (!node.children.length && !node.details.length) {
+          yield { node, xml: '  '.repeat(node.depth) + opening + ' />', continuation: false };
+          continue;
+        }
+        yield { node, xml: '  '.repeat(node.depth) + opening + '>', continuation: false };
+        const contents = [];
+        let part = 0;
+        for (let index = 0; index <= node.children.length; index++) {
+          while (node.details[part]?.before === index) {
+            contents.push({ node, xml: '  '.repeat(node.depth + 1) + node.details[part++].xml });
+          }
+          if (index < node.children.length) contents.push({ node: tree.records.get(node.children[index][1]) });
+        }
+        pending.push({ node, xml: `${'  '.repeat(node.depth)}</${node.tag}>` });
+        for (let index = contents.length - 1; index >= 0; index--) pending.push(contents[index]);
+      }
+    }
+
+    function applyHints(automatic, tree, hints) {
+      const assigned = new Set();
+      const blocks = [];
+      for (const hint of hints) {
+        const records = hint.nodeIds.filter(id => tree.records.has(id) && !assigned.has(id)).map(id => tree.records.get(id));
+        if (!records.length) continue;
+        for (const record of records) assigned.add(record.id);
+        blocks.push({ ...makeBlock(hint.id, records), name: hint.name, change: 'Hint', manual: true });
+      }
+      for (const block of automatic.blocks) {
+        const records = block.records.filter(node => !assigned.has(node.id));
+        if (records.length) blocks.push({ ...makeBlock(block.id, records), change: 'Automatic' });
+      }
+      const owners = new Map();
+      blocks.forEach((block, index) => {
+        block.hue = hues[index % hues.length];
+        for (const record of block.records) owners.set(record.id, block);
+      });
+      return { blocks, owners };
+    }
+
+    function element(tag, text, className) {
+      const item = document.createElement(tag);
+      if (text != null) item.textContent = text;
+      if (className) item.className = className;
+      return item;
+    }
+
+    const storageKey = 'mps.node-blocks.hints.v1';
+    function loadSaved() {
+      try {
+        const data = JSON.parse(localStorage.getItem(storageKey) || '{}');
+        return {
+          next: Number.isSafeInteger(data.next) && data.next > 0 ? data.next : 1,
+          trees: data.trees && typeof data.trees === 'object' ? data.trees : {},
+          xml: typeof data.xml === 'string' ? data.xml : '',
+          view: data.view && typeof data.view === 'object' ? data.view : null,
+        };
+      } catch {
+        return { next: 1, trees: {}, xml: '', view: null };
+      }
+    }
+
+    const saved = loadSaved();
+    const workspace = {
+      editing: false, imported: null, key: '', tree: null, active: null,
+      selection: new Set(), lastIndex: null,
+    };
+    const hints = () => saved.trees[workspace.key] ?? [];
+    const activeHint = () => hints().find(hint => hint.id === workspace.active);
+
+    function persist() {
+      saved.view = { fixture: $('#fixture').value, edit: $('#edit').value, limit: $('#limit').value };
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(saved));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function renderTree(tree, original, owners) {
+      const lines = document.createDocumentFragment();
+      for (const { node, xml, continuation } of xmlLines(tree)) {
+        const block = owners.get(node.id);
+        const row = element('div', null, continuation ? 'xml-line closing' : 'xml-line');
+        row.dataset.block = block.id;
+        row.style.setProperty('--hue', block.hue);
+        const label = element('span', block.id, 'block-code');
+        label.title = block.name ? `${block.id} · ${block.name}` : block.id;
+        if (continuation) label.setAttribute('aria-hidden', 'true');
+        const changed = !continuation && original.records.get(node.id)?.xml !== node.xml;
+        const mark = element('span', changed ? '●' : '', 'mark-change');
+        if (changed) mark.title = 'Edited or new node';
+        if (workspace.editing) {
+          if (continuation) row.append(element('span', null));
+          else {
+            const check = element('input', null, 'node-select');
+            check.type = 'checkbox';
+            check.dataset.node = node.id;
+            const concept = node.attributes.get('concept') ?? node.tag;
+            check.setAttribute('aria-label', `Select ${node.id} ${concept}`);
+            check.onclick = event => toggleSelection(node, check.checked, event.shiftKey);
+            row.append(check);
+          }
+        }
+        row.append(label, mark, element('code', xml));
+        lines.append(row);
+      }
+      const xml = $('#tree-xml');
+      xml.classList.toggle('editing', workspace.editing);
+      xml.replaceChildren(lines);
+    }
+
+    function selectBlock(block) {
+      workspace.active = block.id;
+      for (const line of document.querySelectorAll('#tree-xml .xml-line')) {
+        line.classList.toggle('selected', line.dataset.block === block.id);
+      }
+      for (const button of document.querySelectorAll('#block-list .block-row')) {
+        button.setAttribute('aria-pressed', button.dataset.block === block.id);
+      }
+      $('#payload-title').textContent = `${block.name ?? block.id} payload · ${bytes(block.bytes)}`;
+      $('#block-xml').textContent = block.payload;
+      if (workspace.editing) {
+        $('#hint-name').value = block.name ?? '';
+        updateSelection();
+      }
+    }
+
+    function blockButton(block, limit) {
+      const button = element('button', null, 'block-row');
+      button.type = 'button';
+      button.dataset.block = block.id;
+      button.style.setProperty('--hue', block.hue);
+      const count = `${block.records.length} ${block.records.length === 1 ? 'node' : 'nodes'}`;
+      const size = `${count} · ${bytes(block.bytes)}${block.bytes > limit ? ' · above target' : ''}`;
+      const badge = element('span', block.id, 'block-code');
+      badge.title = block.id;
+      const info = element('span', null, 'block-info');
+      if (block.name) info.append(element('span', block.name, 'block-name'));
+      info.append(element('span', size, 'block-size'));
+      const changed = block.change === 'New' || block.change === 'Updated' || block.change === 'Hint';
+      button.append(badge, info, element('span', block.change, changed ? 'block-change written' : 'block-change'));
+      button.onclick = () => selectBlock(block);
+      return button;
+    }
+
+    function updateSelection() {
+      const selected = workspace.selection;
+      let size = 0;
+      for (const id of selected) size += workspace.tree.records.get(id).bytes;
+      for (const input of document.querySelectorAll('.node-select')) {
+        input.checked = selected.has(input.dataset.node);
+        input.parentElement.dataset.selected = input.checked;
+      }
+      $('#selection-count').textContent = `${selected.size} selected · ${bytes(size)}`;
+      const target = activeHint();
+      const hintName = $('#hint-name').value.trim();
+      $('#select-descendants').disabled = selected.size === 0;
+      $('#clear-selection').disabled = selected.size === 0;
+      $('#create-block').disabled = selected.size === 0;
+      $('#add-to-block').disabled = !target || ![...selected].some(id => !target.nodeIds.includes(id));
+      $('#remove-from-block').disabled = !hints().some(hint => hint.nodeIds.some(id => selected.has(id)));
+      $('#rename-block').disabled = !target || !hintName || hintName === target.name;
+      $('#release-block').disabled = !target;
+      $('#share-hints').disabled = hints().length === 0;
+    }
+
+    function toggleSelection(node, checked, range) {
+      const index = node.subtree.start;
+      const previous = range && workspace.lastIndex !== null ? workspace.lastIndex : index;
+      const selection = workspace.tree.ordered.slice(Math.min(index, previous), Math.max(index, previous) + 1);
+      for (const member of selection) {
+        if (checked) workspace.selection.add(member.id);
+        else workspace.selection.delete(member.id);
+      }
+      workspace.lastIndex = index;
+      updateSelection();
+    }
+
+    function clearSelection() {
+      workspace.selection.clear();
+      workspace.lastIndex = null;
+    }
+
+    function hintFeedback(message) {
+      $('#hint-feedback').textContent = message;
+    }
+
+    function commitHints(next, active, message) {
+      saved.trees[workspace.key] = next;
+      workspace.active = active;
+      clearSelection();
+      const stored = persist();
+      render();
+      hintFeedback(stored ? message : message + ' Export JSON to keep a copy.');
+    }
+
+    function withoutSelection(groups) {
+      return groups.map(group => ({ ...group, nodeIds: group.nodeIds.filter(id => !workspace.selection.has(id)) }))
+        .filter(group => group.nodeIds.length);
+    }
+
+    function render() {
+      const fixture = $('#fixture').value;
+      const edit = fixture === 'agreement' ? $('#edit').value : 'original';
+      const limit = Number($('#limit').value);
+      const custom = fixture === 'custom';
+      const key = custom ? workspace.imported.key : `${fixture}/${edit}`;
+      const sameTree = workspace.key === key;
+      const scroller = $('#xml-scroll');
+      const scrollTop = sameTree ? scroller.scrollTop : 0;
+      const scrollLeft = sameTree ? scroller.scrollLeft : 0;
+      if (!sameTree) {
+        clearSelection();
+        workspace.active = null;
+        hintFeedback('');
+      }
+      workspace.key = key;
+      const original = custom ? workspace.imported.tree : model(fixture);
+      const tree = edit === 'original' ? original : model(fixture, edit);
+      workspace.tree = tree;
+      const results = new Map(Object.entries(algorithms).map(([id, algorithm]) => [id, compare(algorithm, original, tree, limit)]));
+      const automatic = results.get(layout);
+      const selected = workspace.editing ? applyHints(automatic, tree, hints()) : automatic;
+      const method = layouts[layout];
+      $('#scenario-field').hidden = fixture !== 'agreement';
+      $('#layout-options').hidden = workspace.editing;
+      $('#edit-blocks').setAttribute('aria-pressed', workspace.editing);
+      $('#selection-tools').hidden = !workspace.editing;
+      $('#hint-tools').hidden = !workspace.editing;
+      $('#edit-description').textContent = fixture === 'agreement' ? edits[edit] : fixtures[fixture].description;
+      $('#xml-heading').textContent = custom ? 'Loaded XML' : `${fixtures[fixture].name} XML`;
+      $('#layout-title').textContent = workspace.editing ? 'Block editor' : method.title;
+      const blockCount = selected.blocks.length;
+      const countLabel = `${blockCount} ${blockCount === 1 ? 'block' : 'blocks'}`;
+      const nodeCount = tree.records.size;
+      const nodeLabel = `${nodeCount} ${nodeCount === 1 ? 'node' : 'nodes'}`;
+      if (workspace.editing) {
+        const manual = selected.blocks.filter(block => block.manual).length;
+        $('#summary').textContent = `${nodeLabel} · ${manual} hint ${manual === 1 ? 'block' : 'blocks'} · ${blockCount - manual} automatic`;
+      } else {
+        const write = edit === 'original' ? '' : ` · ${bytes(tree.total)} full-root write`;
+        $('#summary').textContent = `${nodeLabel} · ${countLabel} · ${bytes(tree.total)} payload${write}`;
+      }
+      for (const choice of document.querySelectorAll('.option')) {
+        const id = choice.dataset.layout;
+        const result = results.get(id);
+        const count = result.writes.length;
+        choice.setAttribute('aria-pressed', id === layout);
+        choice.querySelector('.impact').textContent = edit === 'original'
+          ? `${result.blocks.length} ${result.blocks.length === 1 ? 'block' : 'blocks'} · ${bytes(tree.total)}`
+          : `${count} ${count === 1 ? 'block' : 'blocks'} to write · ${bytes(result.written)}`;
+      }
+
+      renderTree(tree, original, selected.owners);
+      scroller.scrollTop = scrollTop;
+      scroller.scrollLeft = scrollLeft;
+      const blockList = document.createDocumentFragment();
+      for (const block of selected.blocks) blockList.append(blockButton(block, limit));
+      $('#block-list').replaceChildren(blockList);
+      const removed = $('#removed');
+      const removedIds = selected.removed ?? [];
+      removed.hidden = !removedIds.length;
+      removed.textContent = 'Removed blocks ' + removedIds.join(', ');
+      $('#steps').replaceChildren(...method.steps.map(step => element('li', step)));
+      $('#tradeoff').textContent = method.tradeoff;
+      $('#hash-source').hidden = layout !== 'hashed';
+      const active = selected.blocks.find(block => block.id === workspace.active);
+      selectBlock(active ?? selected.writes?.[0] ?? selected.blocks[0]);
+    }
+
+    function loadXml(source) {
+      const tree = parseXml(source);
+      const key = `xml/${idBits(source)}/${source.length}`;
+      workspace.imported = { source, key, tree };
+      const option = $('#fixture').querySelector('option[value="custom"]');
+      option.hidden = false;
+      option.disabled = false;
+    }
+
+    function exportHints() {
+      const fixture = $('#fixture').value;
+      const tree = workspace.tree;
+      const limit = Number($('#limit').value);
+      const source = fixture === 'custom' ? workspace.imported.source : [...xmlLines(tree)].map(line => line.xml).join('\n');
+      return {
+        format: 'mps-node-block-hints',
+        version: 1,
+        tree: { name: fixtures[fixture].name, fixture, edit: fixture === 'agreement' ? $('#edit').value : 'original', xml: source },
+        limitBytes: limit,
+        blocks: hints().map(hint => {
+          const records = tree.ordered.filter(node => hint.nodeIds.includes(node.id));
+          const size = records.reduce((sum, node) => sum + node.bytes, 0);
+          return {
+            id: hint.id, name: hint.name, bytes: size, overLimit: size > limit,
+            nodes: records.map(node => ({ id: node.id, sourceId: node.sourceId ?? (node.builtIn ? node.id : null), path: node.path ?? null })),
+          };
+        }),
+      };
+    }
+
+    $('#edit-blocks').onclick = () => {
+      workspace.editing = !workspace.editing;
+      workspace.active = null;
+      if (workspace.editing) {
+        layout = 'subtree';
+        hintFeedback('Hints are saved in this browser. Export JSON to share them.');
+      } else clearSelection();
+      render();
+    };
+    $('#select-descendants').onclick = () => {
+      for (const id of [...workspace.selection]) {
+        const { start, end } = workspace.tree.records.get(id).subtree;
+        for (let index = start + 1; index < end; index++) workspace.selection.add(workspace.tree.ordered[index].id);
+      }
+      updateSelection();
+    };
+    $('#clear-selection').onclick = () => { clearSelection(); updateSelection(); };
+    $('#hint-name').oninput = updateSelection;
+    $('#create-block').onclick = () => {
+      const id = `M${saved.next++}`;
+      const name = $('#hint-name').value.trim() || `Block ${id.slice(1)}`;
+      const next = [...withoutSelection(hints()), { id, name, nodeIds: [...workspace.selection] }];
+      commitHints(next, id, `Created ${name}.`);
+    };
+    $('#add-to-block').onclick = () => {
+      const target = activeHint();
+      const next = withoutSelection(hints().filter(hint => hint.id !== target.id));
+      next.push({ ...target, nodeIds: [...new Set([...target.nodeIds, ...workspace.selection])] });
+      commitHints(next, target.id, `Updated ${target.name}.`);
+    };
+    $('#remove-from-block').onclick = () => {
+      commitHints(withoutSelection(hints()), workspace.active, 'Released selected nodes to the automatic layout.');
+    };
+    $('#rename-block').onclick = () => {
+      const name = $('#hint-name').value.trim();
+      const next = hints().map(hint => hint.id === workspace.active ? { ...hint, name } : hint);
+      commitHints(next, workspace.active, `Renamed the block to ${name}.`);
+    };
+    $('#release-block').onclick = () => {
+      commitHints(hints().filter(hint => hint.id !== workspace.active), null, 'Released the block to the automatic layout.');
+    };
+    $('#share-hints').onclick = () => {
+      $('#hints-json').value = JSON.stringify(exportHints(), null, 2);
+      $('#export-feedback').textContent = '';
+      $('#export-dialog').showModal();
+    };
+    $('#copy-hints').onclick = async () => {
+      const field = $('#hints-json');
+      try {
+        await navigator.clipboard.writeText(field.value);
+        $('#export-feedback').textContent = 'Copied the hint JSON.';
+      } catch {
+        field.focus();
+        field.select();
+        $('#export-feedback').textContent = 'The JSON is selected. Use your copy shortcut.';
+      }
+    };
+    $('#download-hints').onclick = () => {
+      const url = URL.createObjectURL(new Blob([$('#hints-json').value], { type: 'application/json' }));
+      const download = document.createElement('a');
+      download.href = url;
+      download.download = 'node-block-hints.json';
+      download.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    $('#open-xml').onclick = () => {
+      $('#xml-input').value = workspace.imported?.source ?? '';
+      $('#load-feedback').textContent = '';
+      $('#xml-dialog').showModal();
+    };
+    $('#cancel-load').onclick = () => $('#xml-dialog').close();
+    $('#xml-form').onsubmit = event => {
+      event.preventDefault();
+      const source = $('#xml-input').value.trim();
+      try { loadXml(source); }
+      catch (error) {
+        $('#load-feedback').textContent = error.message;
+        return;
+      }
+      saved.xml = source;
+      $('#fixture').value = 'custom';
+      workspace.editing = true;
+      layout = 'subtree';
+      persist();
+      $('#xml-dialog').close();
+      render();
+    };
+    for (const choice of document.querySelectorAll('.option')) {
+      choice.onclick = () => {
+        layout = choice.dataset.layout;
+        workspace.active = null;
+        render();
+      };
+    }
+    $('#fixture').onchange = render;
+    $('#edit').onchange = render;
+    $('#limit').onchange = render;
+    if (saved.xml) {
+      try { loadXml(saved.xml); }
+      catch { saved.xml = ''; }
+    }
+    if (saved.view && Object.hasOwn(fixtures, saved.view.fixture) &&
+        (saved.view.fixture !== 'custom' || workspace.imported)) {
+      $('#fixture').value = saved.view.fixture;
+      if ([...$('#edit').options].some(item => item.value === saved.view.edit)) $('#edit').value = saved.view.edit;
+      if ([...$('#limit').options].some(item => item.value === saved.view.limit)) $('#limit').value = saved.view.limit;
+      workspace.editing = true;
+      hintFeedback('Hints are saved in this browser. Export JSON to share them.');
+    }
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="Agreement sample" default="make">
+  <taskdef resource="jetbrains/mps/build/ant/antlib.xml"/>
+  <target name="make">
+    <generate mpshome="${mps.home}" fork="true" failonerror="true" loglevel="info" targetJavaVersion="21">
+      <plugin path="${mps.home}/plugins/mps-core" id="jetbrains.mps.core"/>
+      <chunk>
+        <module file="${agreement.project}/../formulaLanguage/runtime/jetbrains.mps.samples.formula.runtime.msd"/>
+        <module file="${agreement.project}/../formulaLanguage/language/jetbrains.mps.samples.formulaLanguage.mpl"/>
+        <module file="${agreement.project}/framework/jetbrains.mps.samples.agreement.framework.msd"/>
+        <module file="${agreement.project}/agreementLanguage/jetbrains.mps.samples.agreementLanguage.mpl"/>
+        <module file="${agreement.project}/sandbox/jetbrains.mps.samples.agreementLanguage.sandbox.msd"/>
+      </chunk>
+      <jvmargs>
+        <arg value="-ea"/>
+        <arg value="-Didea.log.path=${make.log}"/>
+        <arg value="-Xmx2048m"/>
+      </jvmargs>
+    </generate>
+  </target>
+</project>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MPS Node Editor</title>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/editor.css">
+  <script type="module" src="/editor.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><div><h1>MPS Node Editor</h1><p>Agreement persistence testbed</p></div></div>
+    <div class="row"><a id="experiment-peer" hidden>Database Inspector</a><span class="pill" id="connection">Connecting</span></div>
+  </header>
+  <main class="workbench">
+    <section class="toolbar panel" aria-label="Repository and revision">
+      <div class="row selectors">
+        <label>Experiment <select id="experiment" disabled></select></label>
+        <label>Repository <select id="repository" aria-label="Repository"></select></label>
+        <label>Branch <select id="branch" aria-label="Branch"></select></label>
+      </div>
+      <div class="row">
+        <button id="history">History</button>
+        <button id="fork">Create Branch</button>
+        <button id="merge" disabled>Merge Editor</button>
+        <button id="delete-branch" class="danger">Delete Branch</button>
+        <button id="commit" class="primary">Commit</button>
+      </div>
+    </section>
+    <div class="revision-line">
+      <div class="row"><strong id="view-name">No project</strong><code id="revision" class="mono muted"></code><span id="pending" class="pill" hidden></span></div>
+      <div class="row"><button id="discard" class="danger" hidden>Discard draft</button><button id="return-draft" hidden>Return to draft</button></div>
+    </div>
+    <div class="editor-panels">
+      <section class="panel editor-panel" aria-labelledby="roots-heading">
+        <div class="panel-heading"><h2 id="roots-heading">Roots</h2><button id="new-root">New root</button></div>
+        <div id="roots" class="panel-body" aria-label="Root folders"></div>
+        <div id="roots-page" class="pagination"></div>
+      </section>
+      <section class="panel editor-panel" aria-labelledby="tree-heading">
+        <div class="panel-heading"><h2 id="tree-heading">Containment tree</h2><div class="row"><button id="move-root" hidden>Move root</button><button id="delete-root" class="danger" hidden>Delete root</button></div></div>
+        <div id="tree" class="panel-body"></div>
+      </section>
+      <section class="panel editor-panel" aria-labelledby="details-heading">
+        <div class="panel-heading"><h2 id="details-heading">Node details</h2></div>
+        <div id="details" class="panel-body"></div>
+      </section>
+    </div>
+    <section class="experiments panel" aria-label="Experiment controls">
+      <h2>Experiments</h2>
+      <div class="row experiment-actions">
+        <button id="clear" class="danger">Clear Database</button>
+        <button id="setup">Set Up Default Project</button>
+        <button id="generate-roots">Generate Roots</button>
+        <button id="generate-commits">Generate Commits</button>
+      </div>
+      <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+      <div id="job" class="job" hidden><progress id="job-progress"></progress><span id="job-text"></span></div>
+    </section>
+  </main>
+  <dialog id="form-dialog" aria-labelledby="form-title"></dialog>
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <div class="panel-heading"><h2 id="history-title">Commit history</h2><form method="dialog" class="close-form"><button>Close</button></form></div>
+    <div id="history-items" class="history-items"></div><div class="pagination" id="history-page"></div>
+  </dialog>
+</body>
+</html>

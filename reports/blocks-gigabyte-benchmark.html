@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gigabyte-scale block persistence</title>
+<style>
+  :root { color-scheme: light; --ink: #192c39; --muted: #49606d; --line: #d4e2e7; --paper: #f4f8f9; --accent: #185c70; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.55 system-ui, sans-serif; }
+  header { background: #132e3a; color: #f5fcff; padding: 2.5rem max(1.15rem, calc((100% - 1040px) / 2)); }
+  header p { max-width: 66ch; margin: .8rem 0 0; color: #cbe2eb; }
+  h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.045em; line-height: 1.06; }
+  h2 { margin: 2rem 0 .55rem; font-size: 1.55rem; letter-spacing: -.025em; }
+  a { color: var(--accent); text-underline-offset: .18em; }
+  main { max-width: 1088px; margin: auto; padding: 0 1.25rem 3rem; }
+  nav { display: flex; flex-wrap: wrap; gap: .45rem 1rem; padding-block: .85rem; border-bottom: 1px solid var(--line); }
+  p { margin: 0 0 .75rem; }
+  .panel, .table-wrap { border: 1px solid var(--line); border-radius: .55rem; background: white; margin: .75rem 0; }
+  .panel { padding: 1rem 1.1rem; }
+  .conclusion { border-left: 4px solid #26847c; background: #f5fcfa; }
+  .conclusion p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 495px; }
+  caption { text-align: left; font-weight: 700; padding: .6rem .75rem; }
+  th, td { text-align: left; padding: .48rem .75rem; border-top: 1px solid var(--line); vertical-align: top; }
+  td { width: 24%; }
+  tbody th { font-weight: 560; }
+  thead th { background: #e7eff3; }
+  tbody tr:nth-child(even) { background: #f8fbfc; }
+  small { display: block; color: var(--muted); }
+  .note { font-size: .9rem; color: var(--muted); }
+  .plot-tools, .key { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+  select { padding: .3rem; font: inherit; color: inherit; }
+  canvas { display: block; width: 100%; height: 250px; margin: .65rem 0 .2rem; }
+  .key span { display: inline-flex; align-items: center; gap: .4rem; font-size: .86rem; }
+  .key i { width: .7rem; height: .7rem; border-radius: 50%; }
+  code { font-size: .86em; overflow-wrap: anywhere; }
+  @media print { nav { display: none; } header { background: white; color: var(--ink); padding: 1rem 0; } header p { color: var(--muted); } main { padding: 0; } table { min-width: 0; } }
+</style>
+<header>
+  <h1>Gigabyte-scale block persistence</h1>
+  <p>Dolt Blocks and PostgreSQL Blocks on the same fixture with a 1,024-byte block target, 2,000 main commits, and 48 edited topic branches per profile.</p>
+</header>
+<main>
+<nav aria-label="Report contents">
+  <a href="#conclusion">Conclusion</a><a href="#fixture">Fixture</a><a href="#history">History depth</a><a href="#branches">Branches</a>
+  <a href="#snapshots">Snapshots and merges</a><a href="#method">Method</a>
+</nav>
+<section id="conclusion">
+  <h2>Conclusion</h2>
+  <div class="panel conclusion">
+    <p>The initial load spent 90.4 s in PostgreSQL Blocks publish calls and 268.9 s in Dolt Blocks.</p>
+    <p>On 1.000 GiB of tree JSON and 49 refs, the median 25-root page was Dolt Blocks 6.86 ms and PostgreSQL Blocks 17.5 ms. Reconstructing the full main snapshot took Dolt Blocks 12.7 s and PostgreSQL Blocks 15.7 s.</p>
+    <p>For the final 100 commits on main, the median publish was Dolt Blocks 22.6 ms and PostgreSQL Blocks 583.9 ms. By the end of the topic workload the databases occupied 833.3 MiB for Dolt Blocks and 1.695 GiB for PostgreSQL Blocks using the storage measures below.</p>
+    <p>A merge across independent blocks took Dolt Blocks 15.2 s and PostgreSQL Blocks 44.9 s. The comparison includes validation of the full merged model.</p>
+    
+  </div>
+</section>
+<section id="fixture">
+  <h2>Fixture and footprint</h2>
+  <p>The deterministic corpus has <strong>1,776 roots and 458,800 nodes</strong>. It combines wide and nested trees with references and ordered siblings. 75.8% of its JSON bytes are 16 KiB inline property values. The remaining bytes include packed nodes and structural metadata. Both generated corpora had the same SHA-256 fingerprint.</p>
+  <div class="table-wrap"><table><caption>Bulk load and retained data</caption><thead><tr><th scope="col">Measurement</th><th scope="col">Dolt Blocks</th><th scope="col">PostgreSQL Blocks</th></tr></thead><tbody><tr><th scope="row">Publish the corpus in 111 batch commits</th><td>268.9 s</td><td>90.4 s</td></tr><tr><th scope="row">After import</th><td>790.2 MiB</td><td>1.675 GiB</td></tr><tr><th scope="row">After 2,000 main commits</th><td>823.3 MiB</td><td>1.693 GiB</td></tr><tr><th scope="row">After 48 diverged topics</th><td>833.3 MiB</td><td>1.695 GiB</td></tr><tr><th scope="row">Growth from import through the topic workload</th><td>43.0 MiB</td><td>20.7 MiB</td></tr><tr><th scope="row">After merge experiments</th><td>833.4 MiB</td><td>1.695 GiB</td></tr></tbody></table></div>
+  <p class="note">PostgreSQL uses <code>pg_database_size</code>, including indexes and TOAST. Dolt uses the size of its <code>.dolt/noms</code> object store. WAL, external logs, and working files are outside these figures.</p>
+</section>
+<section id="history">
+  <h2>History depth</h2>
+  <p>Main depth counts writes after import. The timed stream distributed edits across roots and included small leaf properties, replacements of inline values, early sibling insertions and removals, and root folder changes.</p>
+  <figure class="panel">
+    <div class="plot-tools"><label for="metric">Median latency by main depth</label>
+      <select id="metric"><option value="publish">Main commit latency</option><option value="roots-first">First page of 25 roots</option><option value="roots-last">Final page of 25 roots</option><option value="history-first">Latest 25 commits</option></select>
+    </div>
+    <canvas id="history-chart" aria-label="Median latency at measured commit depths. Exact values are in the tables below."></canvas>
+    <div class="key" id="legend"></div>
+  </figure>
+  <div class="table-wrap"><table><caption>Publish latency and payload bytes</caption><thead><tr><th scope="col">Measurement</th><th scope="col">Dolt Blocks</th><th scope="col">PostgreSQL Blocks</th></tr></thead><tbody><tr><th scope="row">Most recent 100 main writes at depth 100</th><td><strong>26.4 ms</strong><small>p95 44.7 ms · 100 calls</small></td><td><strong>42.5 ms</strong><small>p95 53.3 ms · 100 calls</small></td></tr><tr><th scope="row">Most recent 100 main writes at depth 500</th><td><strong>26.6 ms</strong><small>p95 39.4 ms · 100 calls</small></td><td><strong>81.7 ms</strong><small>p95 115.0 ms · 100 calls</small></td></tr><tr><th scope="row">Most recent 100 main writes at depth 1,000</th><td><strong>22.3 ms</strong><small>p95 41.7 ms · 100 calls</small></td><td><strong>190.9 ms</strong><small>p95 282.8 ms · 100 calls</small></td></tr><tr><th scope="row">Most recent 100 main writes at depth 2,000</th><td><strong>22.6 ms</strong><small>p95 34.4 ms · 100 calls</small></td><td><strong>583.9 ms</strong><small>p95 623.3 ms · 100 calls</small></td></tr><tr><th scope="row">Total time in 2,000 main publish calls</th><td>49.5 s</td><td>488.4 s</td></tr><tr><th scope="row">Change a leaf property</th><td><strong>22.6 ms</strong><small>p95 39.3 ms · 1,566 calls</small><small>Median 579 B in 1.00 payload rows</small></td><td><strong>210.8 ms</strong><small>p95 559.6 ms · 1,566 calls</small><small>Median 579 B in 1.00 payload rows</small></td></tr><tr><th scope="row">Replace a 16 KiB inline value</th><td><strong>23.2 ms</strong><small>p95 41.7 ms · 262 calls</small><small>Median 16.3 KiB in 1.00 payload rows</small></td><td><strong>213.1 ms</strong><small>p95 561.9 ms · 262 calls</small><small>Median 16.3 KiB in 1.00 payload rows</small></td></tr><tr><th scope="row">Insert or remove an early sibling</th><td><strong>23.9 ms</strong><small>p95 41.7 ms · 152 calls</small><small>Median 1,002 B in 1.00 payload rows</small></td><td><strong>204.5 ms</strong><small>p95 571.1 ms · 152 calls</small><small>Median 1,002 B in 1.00 payload rows</small></td></tr><tr><th scope="row">Move a root to another folder</th><td><strong>18.6 ms</strong><small>p95 26.6 ms · 20 calls</small><small>Median 0 B in 0.00 payload rows</small></td><td><strong>267.1 ms</strong><small>p95 584.3 ms · 20 calls</small><small>Median 0 B in 0.00 payload rows</small></td></tr></tbody></table></div>
+  <p class="note">Payload rows describe new or replaced block JSON. Block memberships, node locations, and the database journal add separate storage work.</p>
+  <div class="table-wrap"><table><caption>Read latency as the main history grows</caption><thead><tr><th scope="col">Measurement</th><th scope="col">Dolt Blocks</th><th scope="col">PostgreSQL Blocks</th></tr></thead><tbody><tr><th scope="row">First 25 roots · depth 0</th><td><strong>8.48 ms</strong><small>p95 10.8 ms · 24 calls</small></td><td><strong>17.4 ms</strong><small>p95 21.2 ms · 24 calls</small></td></tr><tr><th scope="row">Final 25 roots · depth 0</th><td><strong>11.2 ms</strong><small>p95 13.9 ms · 24 calls</small></td><td><strong>17.1 ms</strong><small>p95 23.7 ms · 24 calls</small></td></tr><tr><th scope="row">Latest 25 commits · depth 0</th><td><strong>4.51 ms</strong><small>p95 5.71 ms · 24 calls</small></td><td><strong>19.0 ms</strong><small>p95 22.3 ms · 24 calls</small></td></tr><tr><th scope="row">First 25 roots · depth 100</th><td><strong>8.53 ms</strong><small>p95 12.5 ms · 24 calls</small></td><td><strong>16.8 ms</strong><small>p95 19.2 ms · 24 calls</small></td></tr><tr><th scope="row">Final 25 roots · depth 100</th><td><strong>11.0 ms</strong><small>p95 15.3 ms · 24 calls</small></td><td><strong>17.2 ms</strong><small>p95 19.4 ms · 24 calls</small></td></tr><tr><th scope="row">Latest 25 commits · depth 100</th><td><strong>4.68 ms</strong><small>p95 6.23 ms · 24 calls</small></td><td><strong>20.7 ms</strong><small>p95 23.2 ms · 24 calls</small></td></tr><tr><th scope="row">First 25 roots · depth 500</th><td><strong>8.26 ms</strong><small>p95 11.4 ms · 24 calls</small></td><td><strong>17.4 ms</strong><small>p95 19.7 ms · 24 calls</small></td></tr><tr><th scope="row">Final 25 roots · depth 500</th><td><strong>10.9 ms</strong><small>p95 14.8 ms · 24 calls</small></td><td><strong>17.4 ms</strong><small>p95 18.7 ms · 24 calls</small></td></tr><tr><th scope="row">Latest 25 commits · depth 500</th><td><strong>4.21 ms</strong><small>p95 5.53 ms · 24 calls</small></td><td><strong>43.2 ms</strong><small>p95 49.8 ms · 24 calls</small></td></tr><tr><th scope="row">First 25 roots · depth 1,000</th><td><strong>7.73 ms</strong><small>p95 10.7 ms · 24 calls</small></td><td><strong>17.0 ms</strong><small>p95 19.4 ms · 24 calls</small></td></tr><tr><th scope="row">Final 25 roots · depth 1,000</th><td><strong>9.87 ms</strong><small>p95 14.4 ms · 24 calls</small></td><td><strong>16.9 ms</strong><small>p95 18.8 ms · 24 calls</small></td></tr><tr><th scope="row">Latest 25 commits · depth 1,000</th><td><strong>3.36 ms</strong><small>p95 4.66 ms · 24 calls</small></td><td><strong>98.3 ms</strong><small>p95 103.7 ms · 24 calls</small></td></tr><tr><th scope="row">First 25 roots · depth 2,000</th><td><strong>7.27 ms</strong><small>p95 13.7 ms · 24 calls</small></td><td><strong>18.6 ms</strong><small>p95 121.4 ms · 24 calls</small></td></tr><tr><th scope="row">Final 25 roots · depth 2,000</th><td><strong>10.8 ms</strong><small>p95 18.8 ms · 24 calls</small></td><td><strong>18.2 ms</strong><small>p95 27.0 ms · 24 calls</small></td></tr><tr><th scope="row">Latest 25 commits · depth 2,000</th><td><strong>3.86 ms</strong><small>p95 7.18 ms · 24 calls</small></td><td><strong>301.1 ms</strong><small>p95 317.1 ms · 24 calls</small></td></tr></tbody></table></div>
+</section>
+<section id="branches">
+  <h2>Branch fan-out</h2>
+  <p>Half the topics forked from main depth 500 and half from depth 2,000. Every branch received 12 commits. The ref counts include <code>main</code>.</p>
+  <div class="table-wrap"><table><caption>Branch creation and publication</caption><thead><tr><th scope="col">Measurement</th><th scope="col">Dolt Blocks</th><th scope="col">PostgreSQL Blocks</th></tr></thead><tbody><tr><th scope="row">Fork from historical revision</th><td><strong>8.09 ms</strong><small>p95 13.5 ms · 24 calls</small></td><td><strong>20.4 ms</strong><small>p95 24.0 ms · 24 calls</small></td></tr><tr><th scope="row">Fork from the main tip</th><td><strong>7.90 ms</strong><small>p95 13.9 ms · 24 calls</small></td><td><strong>19.6 ms</strong><small>p95 126.7 ms · 24 calls</small></td></tr><tr><th scope="row">Publish on early forks</th><td><strong>18.2 ms</strong><small>p95 29.6 ms · 288 calls</small></td><td><strong>210.8 ms</strong><small>p95 235.7 ms · 288 calls</small></td></tr><tr><th scope="row">Publish on late forks</th><td><strong>17.9 ms</strong><small>p95 30.3 ms · 288 calls</small></td><td><strong>626.9 ms</strong><small>p95 709.6 ms · 288 calls</small></td></tr><tr><th scope="row">Total time in 576 topic publish calls</th><td>11.4 s</td><td>169.5 s</td></tr></tbody></table></div>
+  <div class="table-wrap"><table><caption>Reading after the forks diverge</caption><thead><tr><th scope="col">Measurement</th><th scope="col">Dolt Blocks</th><th scope="col">PostgreSQL Blocks</th></tr></thead><tbody><tr><th scope="row">First 25 main roots · 9 refs</th><td><strong>6.77 ms</strong><small>p95 9.64 ms · 24 calls</small></td><td><strong>17.7 ms</strong><small>p95 21.0 ms · 24 calls</small></td></tr><tr><th scope="row">Latest 25 main commits · 9 refs</th><td><strong>3.27 ms</strong><small>p95 4.32 ms · 24 calls</small></td><td><strong>314.2 ms</strong><small>p95 422.7 ms · 24 calls</small></td></tr><tr><th scope="row">First 25 main roots · 25 refs</th><td><strong>6.86 ms</strong><small>p95 8.37 ms · 24 calls</small></td><td><strong>18.4 ms</strong><small>p95 122.4 ms · 24 calls</small></td></tr><tr><th scope="row">Latest 25 main commits · 25 refs</th><td><strong>3.38 ms</strong><small>p95 4.16 ms · 24 calls</small></td><td><strong>336.1 ms</strong><small>p95 439.2 ms · 24 calls</small></td></tr><tr><th scope="row">First 25 main roots · 49 refs</th><td><strong>6.86 ms</strong><small>p95 11.2 ms · 24 calls</small></td><td><strong>17.5 ms</strong><small>p95 22.1 ms · 24 calls</small></td></tr><tr><th scope="row">Latest 25 main commits · 49 refs</th><td><strong>3.27 ms</strong><small>p95 4.01 ms · 24 calls</small></td><td><strong>21.1 ms</strong><small>p95 26.5 ms · 24 calls</small></td></tr><tr><th scope="row">First 25 roots at historical revision · 49 refs</th><td><strong>8.64 ms</strong><small>p95 16.1 ms · 24 calls</small></td><td><strong>17.2 ms</strong><small>p95 18.3 ms · 24 calls</small></td></tr><tr><th scope="row">First 25 main roots · four simultaneous clients</th><td><strong>12.2 ms</strong><small>p95 13.7 ms · 80 calls</small></td><td><strong>20.8 ms</strong><small>p95 26.6 ms · 80 calls</small></td></tr><tr><th scope="row">Root pages per second · four clients</th><td>325.7</td><td>127.3</td></tr></tbody></table></div>
+  <p class="note">The PostgreSQL history page took 301.1 ms at one ref and 21.1 ms at 49 refs. A replay in temporary tables used the same 2,112 main ancestors at both checkpoints. The one-ref plan used Seq Scan × 2,111 with 2,112 rows per loop and took 307.9 ms in SQL. The 49-ref plan used Index Scan × 2,112 with 1 row per loop and took 3.40 ms.</p>
+</section>
+<section id="snapshots">
+  <h2>Full snapshots and merges</h2>
+  <p>Each successful full read rebuilt and verified every root, including node identities, properties, references, containment, and sibling order. The merge case edits separate blocks in the same root. The conflict case writes competing values to the same block.</p>
+  <div class="table-wrap"><table><caption>Reconstruct entire revisions</caption><thead><tr><th scope="col">Measurement</th><th scope="col">Dolt Blocks</th><th scope="col">PostgreSQL Blocks</th></tr></thead><tbody><tr><th scope="row">Seeded snapshot</th><td><strong>15.0 s</strong><small>1 call</small></td><td><strong>13.0 s</strong><small>1 call</small></td></tr><tr><th scope="row">Main after branch workload</th><td><strong>12.7 s</strong><small>2 calls · max 12.8 s</small></td><td><strong>15.7 s</strong><small>2 calls · max 16.2 s</small></td></tr><tr><th scope="row">Historical main revision</th><td><strong>13.9 s</strong><small>1 call</small></td><td><strong>14.9 s</strong><small>1 call</small></td></tr><tr><th scope="row">Edited branch forked from history</th><td><strong>14.4 s</strong><small>1 call</small></td><td><strong>14.6 s</strong><small>1 call</small></td></tr><tr><th scope="row">Edited branch forked from the tip</th><td><strong>15.9 s</strong><small>1 call</small></td><td><strong>15.5 s</strong><small>1 call</small></td></tr><tr><th scope="row">Merged snapshot</th><td><strong>14.6 s</strong><small>1 call</small></td><td><strong>16.0 s</strong><small>1 call</small></td></tr></tbody></table></div>
+  <div class="table-wrap"><table><caption>Merge and conflict handling</caption><thead><tr><th scope="col">Measurement</th><th scope="col">Dolt Blocks</th><th scope="col">PostgreSQL Blocks</th></tr></thead><tbody><tr><th scope="row">Merge edits to separate blocks of one root</th><td><strong>15.2 s</strong><small>1 call</small></td><td><strong>44.9 s</strong><small>1 call</small></td></tr><tr><th scope="row">Reject competing edits to the same block</th><td><strong>8.30 ms</strong><small>1 call</small></td><td><strong>44.1 s</strong><small>1 call</small></td></tr></tbody></table></div>
+  <p class="note">Snapshot and merge groups have one or two observations. The merge times include the adapters’ validation and publishing work. Hashing reconstructed snapshots for verification happens after the timer.</p>
+</section>
+<section id="method">
+  <h2>Method and coverage</h2>
+  <ul>
+    <li>Microsoft Windows 11 Pro 10.0.26200 with 12th Gen Intel(R) Core(TM) i7-12800H, 14 cores and 31.7 GiB RAM. Both Java clients used the same 5.000 GiB heap cap.</li>
+    <li>Dolt 2.7.4, PostgreSQL 14.22, JetBrains Runtime 25.0.4.1. Server JAR SHA-256 prefix <code>49ff41284e4d23b9</code>.</li>
+    <li>6,848 recorded calls. The run and report verify branch and commit counts, page results, the corpus fingerprint, full snapshots, and merge outcomes.</li>
+    <li>Each profile ran sequentially in a fresh database on dedicated loopback engines. Adapter timings include JDBC and storage work. Fixture construction and snapshot verification run outside the timers. Root-page concurrency uses four readers. Writes use one client.</li>
+    <li>PostgreSQL Blocks uses the shared catalog for paged root lists and first-parent history for block data. Dolt Blocks reads native revisions. Each adapter receives the edited root and publishes the affected blocks and index rows.</li>
+    <li>Each seed batch added up to 16 roots through the normal publish path. The p95 uses the nearest observed rank. The first snapshot follows the import, with later reads sharing the running engines’ OS and database caches.</li>
+  </ul>
+  <details class="panel"><summary>Reproduce from the checkout</summary>
+    <p>Use <code>benchmarks/start-engines.ps1</code> with a fresh directory. Pass that directory to <code>benchmarks/run-store.ps1 -Mode gigabyte -Profiles 'dolt-blocks','postgres-blocks'</code> and to <code>node benchmarks/report-gigabyte.mjs</code>. A 32 MiB pilot exercises the same operations with fewer commits.</p>
+  </details>
+</section>
+</main>
+<script>
+  const datasets = {"publish":{"title":"Main commit latency","values":[{"name":"Dolt Blocks","values":[null,26.4446,26.636000000000003,22.28935,22.6233]},{"name":"PostgreSQL Blocks","values":[null,42.4858,81.66544999999999,190.92485,583.8719000000001]}]},"roots-first":{"title":"First page of 25 roots","values":[{"name":"Dolt Blocks","values":[8.4833,8.5267,8.25845,7.73235,7.27355]},{"name":"PostgreSQL Blocks","values":[17.40145,16.8467,17.428150000000002,17.047800000000002,18.628349999999998]}]},"roots-last":{"title":"Final page of 25 roots","values":[{"name":"Dolt Blocks","values":[11.181000000000001,11.01975,10.868649999999999,9.86825,10.779]},{"name":"PostgreSQL Blocks","values":[17.09235,17.23625,17.408,16.8975,18.21535]}]},"history-first":{"title":"Latest 25 commits","values":[{"name":"Dolt Blocks","values":[4.51175,4.6764,4.2145,3.3579,3.8627000000000002]},{"name":"PostgreSQL Blocks","values":[18.9727,20.719,43.21745,98.30445,301.13]}]}};
+  const checkpoints = [0,100,500,1000,2000];
+  const groups = ['#016e79', '#9b4b27'];
+  const selector = document.querySelector('#metric');
+  const canvas = document.querySelector('#history-chart');
+  const legend = document.querySelector('#legend');
+  function draw() {
+    const data = datasets[selector.value];
+    const width = Math.max(canvas.clientWidth, 270), height = canvas.clientHeight;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(ratio, ratio);
+    const left = 48, right = width - 19, top = 17, bottom = height - 34;
+    const max = Math.max(...data.values.flatMap(item => item.values.filter(value => value !== null))) * 1.1;
+    const x = depth => left + depth / checkpoints.at(-1) * (right - left);
+    const y = value => bottom - value / max * (bottom - top);
+    ctx.font = '12px system-ui';
+    for (let i = 0; i <= 4; i++) {
+      const value = max * i / 4;
+      ctx.beginPath();
+      ctx.strokeStyle = '#dce7ea';
+      ctx.moveTo(left, y(value));
+      ctx.lineTo(right, y(value));
+      ctx.stroke();
+      ctx.fillStyle = '#49606d';
+      ctx.textAlign = 'right';
+      ctx.fillText(value.toFixed(max < 15 ? 1 : 0), left - 6, y(value) + 4);
+    }
+    ctx.textAlign = 'center';
+    const ticks = width >= 570 ? checkpoints.filter((value, index) => index !== 1 || value >= checkpoints.at(-1) * .09)
+      : [0, checkpoints[Math.floor(checkpoints.length / 2)], checkpoints.at(-1)];
+    for (const depth of ticks) ctx.fillText(depth.toLocaleString('en-US'), x(depth), height - 10);
+    ctx.textAlign = 'left';
+    ctx.fillText('ms', 4, 12);
+    legend.replaceChildren();
+    data.values.forEach((series, group) => {
+      const label = document.createElement('span');
+      const marker = document.createElement('i');
+      marker.style.background = groups[group];
+      label.append(marker, series.name);
+      legend.append(label);
+      ctx.beginPath();
+      ctx.strokeStyle = ctx.fillStyle = groups[group];
+      ctx.lineWidth = 2;
+      const points = series.values.map((value, index) => value === null ? null : [x(checkpoints[index]), y(value)]).filter(Boolean);
+      points.forEach(([a, b], index) => index ? ctx.lineTo(a, b) : ctx.moveTo(a, b));
+      ctx.stroke();
+      for (const [a, b] of points) {
+        ctx.beginPath();
+        ctx.arc(a, b, 3, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    });
+  }
+  selector.addEventListener('change', draw);
+  const observer = new ResizeObserver(draw);
+  observer.observe(canvas);
+  draw();
+</script>
+</html>

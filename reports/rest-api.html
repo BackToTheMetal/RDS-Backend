@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REST API reference | MPS Persistence Testbed</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f4f6f8;
+    --white: #fff;
+    --ink: #172b3e;
+    --muted: #4c6073;
+    --accent: #155783;
+    --accent-bg: #eaf3f9;
+    --line: #d7e1ea;
+    --nav: #142639;
+    --mono: Consolas, "SFMono-Regular", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 14px; }
+  body { margin: 0; color: var(--ink); background: var(--paper); font: 15px/1.55 "Segoe UI", system-ui, sans-serif; }
+  h1, h2, h3, p, dl, dd { margin: 0; }
+  h1 { font-size: clamp(2.25rem, 5vw, 3.4rem); line-height: 1.08; letter-spacing: -.05em; }
+  h2 { font-size: 1.37rem; line-height: 1.25; letter-spacing: -.025em; }
+  h3 { font-size: 1rem; }
+  a { color: var(--accent); text-underline-offset: .2em; }
+  a:hover { color: #0a3d60; }
+  code, pre { font-family: var(--mono); }
+  code { overflow-wrap: anywhere; font-size: .92em; }
+  p code, li code, td code, dd code { color: #174c71; }
+  input, button, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #1e7ba9; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .wrap { width: min(1280px, calc(100% - 64px)); margin-inline: auto; }
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 2; background: white; padding: 8px 14px; }
+  .skip:focus { top: 8px; }
+  .top { background: var(--nav); color: #eef5fc; }
+  .top .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px 20px; min-height: 56px; }
+  .top strong { font-weight: 650; }
+  .top nav { display: flex; flex-wrap: wrap; gap: 14px; }
+  .top a { color: #d1e4f3; font-size: .87rem; }
+  .top a:hover { color: #fff; }
+  .hero { background: linear-gradient(110deg, #fff 55%, #eaf2fa); border-bottom: 1px solid var(--line); }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .78fr); align-items: center; gap: 30px; padding-block: 28px; }
+  .hero p { margin-top: 8px; color: var(--muted); max-width: 55ch; }
+  .origins { padding: 12px 15px; background: var(--white); border: 1px solid var(--line); border-radius: 10px; }
+  .profile { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; }
+  .profile label { font-size: .86rem; font-weight: 700; }
+  .profile select { flex: 1; min-width: 150px; }
+  select, input[type="search"] { background: #fff; border: 1px solid #aabccd; border-radius: 6px; padding: 6px 9px; }
+  .origins dl { display: grid; grid-template-columns: 62px 1fr; gap: 3px 10px; margin-top: 8px; font-size: .86rem; }
+  .origins dt { color: var(--muted); }
+  .origins dd a { font-family: var(--mono); overflow-wrap: anywhere; }
+  .layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; align-items: start; padding-block: 23px 48px; }
+  .contents { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .contents h2 { margin: 0 0 5px 8px; font-size: .79rem; font-weight: 700; color: var(--muted); }
+  .contents nav { display: grid; gap: 2px; }
+  .contents nav + h2 { margin-top: 16px; }
+  .contents a { display: block; border-radius: 5px; padding: 4px 8px; color: #284961; font-size: .89rem; text-decoration: none; }
+  .contents a:hover { background: var(--accent-bg); text-decoration: underline; }
+  .toolbar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+  .search { display: grid; gap: 3px; flex: 1 1 280px; max-width: 460px; font-size: .9rem; font-weight: 650; }
+  .search input { width: 100%; font-weight: 400; }
+  .segments { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: #e9eef3; }
+  .segments button, .quiet {
+    border: 1px solid transparent; border-radius: 5px; background: transparent; padding: 3px 9px; font-size: .86rem;
+  }
+  .segments button:hover, .quiet:hover { background: var(--accent-bg); }
+  .segments button[aria-pressed="true"] { background: #fff; border-color: #b7cadb; color: #164f76; font-weight: 650; }
+  .quiet { border-color: #b7c8d7; background: #fff; color: #174d72; white-space: nowrap; }
+  .result-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: 8px 14px; }
+  #result-count { color: var(--muted); font-size: .88rem; }
+  .route-group + .route-group { margin-top: 22px; }
+  .group-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 7px; }
+  .service { color: var(--muted); font-size: .8rem; }
+  .route-list, .panel { background: #fff; border: 1px solid var(--line); border-radius: 9px; }
+  .route { border-bottom: 1px solid var(--line); min-width: 0; }
+  .route:last-child { border-bottom: 0; }
+  .route:target { outline: 2px solid #5185ad; outline-offset: 1px; border-radius: 5px; }
+  .route > summary {
+    display: grid; grid-template-columns: 57px minmax(0, 1fr) 12px; align-items: center;
+    gap: 11px; padding: 9px 12px; list-style: none; cursor: pointer;
+  }
+  .route > summary::-webkit-details-marker { display: none; }
+  .route > summary:hover, .route[open] > summary { background: #f2f7fb; }
+  .route:first-child > summary { border-radius: 8px 8px 0 0; }
+  .route:last-child:not([open]) > summary { border-radius: 0 0 8px 8px; }
+  .route > summary::after {
+    content: ""; width: 7px; height: 7px; border-right: 2px solid #5c7389; border-bottom: 2px solid #5c7389;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .route[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+  .method { padding: 3px 4px; border-radius: 4px; font: 700 .77rem/1.3 var(--mono); text-align: center; }
+  .GET { background: #e0f2e9; color: #13543c; }
+  .POST { background: #e1edfd; color: #1c4f87; }
+  .DELETE { background: #f9e6e1; color: #8d3528; }
+  .route-title { display: grid; min-width: 0; gap: 2px; }
+  .route-title strong { font-size: .94rem; line-height: 1.25; }
+  .route-title code { color: #245474; font-size: .81rem; line-height: 1.35; }
+  .route-body { border-top: 1px solid var(--line); padding: 12px; }
+  .note { color: var(--muted); margin-bottom: 11px; font-size: .9rem; }
+  .note + .note { margin-top: -5px; }
+  .destructive { background: #fff2e8; border-left: 3px solid #af562d; padding: 7px 9px; color: #783a24; }
+  .io { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .io-panel { border: 1px solid var(--line); border-radius: 7px; min-width: 0; overflow: hidden; }
+  .io-head {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 9px;
+    padding: 7px 10px; background: #f0f4f8; border-bottom: 1px solid var(--line);
+  }
+  .io-head h3 { font-size: .91rem; }
+  .io-head code { font-weight: 650; color: #146147; font-size: .78rem; }
+  .io-head .unavailable { color: #923e27; }
+  .io-content { padding: 9px 10px 10px; }
+  .input-none, .body-header, .response-type { color: var(--muted); font-size: .84rem; }
+  .request-url { display: block; margin-top: 7px; color: #173f61; font-size: .82rem; padding: 7px 8px; border-radius: 4px; background: #edf4f9; }
+  .param-group { margin-top: 10px; font-size: .81rem; font-weight: 700; }
+  .params { list-style: none; margin: 2px 0 0; padding: 0; }
+  .params li { display: grid; grid-template-columns: minmax(62px, .65fr) minmax(0, 1.4fr); gap: 2px 9px; border-top: 1px solid #e5ebf0; padding: 4px 0; font-size: .83rem; }
+  .params li:first-child { border-top: 0; }
+  .param-meta { display: block; color: var(--muted); font-size: .76rem; line-height: 1.35; }
+  .body-header { margin-top: 6px; }
+  pre {
+    padding: 9px 10px; margin: 6px 0 0; border-radius: 5px; color: #e8f2fb; background: #172b3f;
+    max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
+    font-size: .79rem; line-height: 1.51;
+  }
+  pre code { font-size: inherit; }
+  .json-key { color: #a8d6fc; }
+  .json-string { color: #bdebcf; }
+  .json-literal { color: #ffdcab; }
+  .ref { margin-top: 28px; }
+  .ref > h2 { margin-bottom: 8px; }
+  .ref-body { padding: 12px 14px; }
+  .ref-body p + p { margin-top: 7px; }
+  .ref ul, .ref ol { padding-left: 21px; margin: 7px 0 0; }
+  .ref li + li { margin-top: 4px; }
+  .schemas { display: grid; gap: 6px; }
+  .schemas summary { padding: 7px 12px; cursor: pointer; font-weight: 650; }
+  .schemas details[open] > summary { border-bottom: 1px solid var(--line); }
+  .schemas details > div { padding: 9px 12px; }
+  .doc-table { width: 100%; border-collapse: collapse; margin: 0; text-align: left; font-size: .87rem; }
+  .doc-table th, .doc-table td { vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  .doc-table th { font-size: .82rem; color: var(--muted); }
+  .doc-table tr:last-child td { border-bottom: 0; }
+  .doc-table td:first-child { font-weight: 650; }
+  .table-wrap { overflow-x: auto; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .copy-fallback { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; width: 2px; height: 2px; }
+  @media (max-width: 1030px) {
+    .wrap { width: calc(100% - 36px); }
+    .layout { grid-template-columns: 150px minmax(0, 1fr); gap: 13px; }
+    .route-body { padding: 9px; }
+    .io { gap: 8px; }
+  }
+  @media (max-width: 810px) {
+    .hero .wrap { grid-template-columns: 1fr; gap: 14px; }
+    .origins { width: min(100%, 460px); }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .contents { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 5px 14px; align-items: baseline; }
+    .contents h2, .contents nav + h2 { margin: 0; }
+    .contents nav { display: flex; flex-wrap: wrap; gap: 2px; }
+    .contents a { padding: 3px 5px; }
+  }
+  @media (max-width: 565px) {
+    .wrap { width: calc(100% - 26px); }
+    .top .wrap { padding-block: 8px; }
+    .hero .wrap { padding-block: 20px; }
+    .io { grid-template-columns: minmax(0, 1fr); }
+    .route > summary { grid-template-columns: 50px minmax(0, 1fr) 9px; gap: 7px; padding-inline: 9px; }
+    .method { font-size: .71rem; }
+    .route-title code { font-size: .78rem; }
+  }
+  @media print {
+    .wrap { width: 100%; }
+    .top, .hero, .panel, .route-list, .io-panel, pre { background: #fff; color: #111; }
+    .json-key, .json-string, .json-literal { color: inherit; }
+    .layout, .io { display: block; }
+    .contents, .top nav, .toolbar, .quiet, .skip { display: none; }
+    pre { max-height: none; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+<a href="#api-reference" class="skip">Skip to requests</a>
+<header class="top">
+  <div class="wrap">
+    <strong>MPS Persistence Testbed</strong>
+    <nav aria-label="Other reports">
+      <a href="database.html">Database diagram</a>
+      <a href="node-blocks.html">Node blocks</a>
+    </nav>
+  </div>
+</header>
+<section class="hero" aria-labelledby="page-title">
+  <div class="wrap">
+    <div>
+      <h1 id="page-title">REST API reference</h1>
+      <p>Open a request to see its path, the fields to send, and the JSON it returns. Use IDs from your server when trying the examples.</p>
+    </div>
+    <div class="origins">
+      <div class="profile">
+        <label for="profile">Example experiment</label>
+        <select id="profile"></select>
+      </div>
+      <dl>
+        <dt>Editor</dt><dd><a id="editor-origin" href="http://127.0.0.1:8080/">http://127.0.0.1:8080</a></dd>
+        <dt>Inspector</dt><dd><a id="inspector-origin" href="http://127.0.0.1:8081/">http://127.0.0.1:8081</a></dd>
+      </dl>
+    </div>
+  </div>
+</section>
+<main class="wrap layout" id="api-reference">
+  <aside class="contents" aria-label="Contents">
+    <h2>Endpoints</h2>
+    <nav aria-label="Endpoint groups">
+      <a href="#discovery">Discovery</a>
+      <a href="#catalog">Repositories and history</a>
+      <a href="#working-copy">Working copy</a>
+      <a href="#experiments">Experiment jobs and setup</a>
+      <a href="#tables">Schema tables</a>
+      <a href="#recordings">Recordings</a>
+    </nav>
+    <h2>Reference</h2>
+    <nav aria-label="Reference sections">
+      <a href="#draft-flow">Edit and commit</a>
+      <a href="#edit-operations">Edit operations</a>
+      <a href="#payloads">JSON payloads</a>
+      <a href="#errors">HTTP status codes</a>
+      <a href="#transport">Request conventions</a>
+    </nav>
+  </aside>
+  <div>
+    <section aria-label="Endpoints">
+      <div class="toolbar">
+        <label class="search" for="route-search">Search requests
+          <input type="search" id="route-search" placeholder="Try commits, POST, or recording" autocomplete="off">
+        </label>
+        <div class="segments" role="group" aria-label="Filter by service">
+          <button type="button" data-service="all" aria-pressed="true">All</button>
+          <button type="button" data-service="editor" aria-pressed="false">Editor</button>
+          <button type="button" data-service="inspector" aria-pressed="false">Inspector</button>
+        </div>
+      </div>
+      <div class="result-line">
+        <p id="result-count" role="status"></p>
+        <button type="button" class="quiet" id="toggle-routes">Expand all</button>
+      </div>
+      <noscript><p>Enable JavaScript to view the searchable requests and JSON examples.</p></noscript>
+      <div id="route-groups"></div>
+      <p id="copy-status" class="visually-hidden" aria-live="polite"></p>
+    </section>
+
+    <section class="ref" id="draft-flow">
+      <h2>Edit and commit</h2>
+      <div class="panel ref-body">
+        <ol>
+          <li><a href="#list-repositories">List repositories</a> and <a href="#list-branches">list branches</a>. For a fresh experiment, <a href="#setup">set up the sample project</a> first.</li>
+          <li><a href="#draft-state">Read the working-copy state</a> for its <code>epoch</code>, <code>revision</code>, and <code>head</code>. Discover node and feature IDs with <a href="#draft-roots">working-copy roots</a> and <a href="#draft-node">node details</a>.</li>
+          <li><a href="#draft-edit">Apply an edit batch</a>. Use the returned <code>state</code> as the input to the next edit or commit. To follow updates from other clients, <a href="#draft-feed">poll for changes</a>.</li>
+          <li><a href="#draft-commit">Commit the draft</a> to advance the branch head. The <a href="#commit-roots">committed roots endpoint</a> reads the exact revision.</li>
+        </ol>
+      </div>
+    </section>
+    <section class="ref" id="edit-operations">
+      <h2>Edit operations</h2>
+      <div class="panel ref-body">
+        <p>Send these objects in the <code>edits</code> array of <a href="#draft-edit">Apply an edit batch</a>. A <code>Feature</code> is an object with string <code>id</code> and <code>name</code>. Use the IDs returned in node details to identify properties, references, containment roles, and child concepts.</p>
+        <div class="table-wrap">
+          <table class="doc-table">
+            <thead><tr><th scope="col"><code>kind</code></th><th scope="col">Input fields</th><th scope="col">Effect</th></tr></thead>
+            <tbody>
+              <tr><td><code>property</code></td><td><code>node</code>, <code>feature</code>, <code>value</code> (string or null)</td><td>Set the property to a string accepted by its MPS type. Use null to clear it.</td></tr>
+              <tr><td><code>reference</code></td><td><code>node</code>, <code>feature</code>, <code>target</code> (Target or null)</td><td>Set a reference using a target from <a href="#draft-targets">Find reference targets</a>. Use null to clear it.</td></tr>
+              <tr><td><code>add</code></td><td><code>tree</code> (Node). For a child, also send <code>parent</code> and <code>feature</code> (its containment role). Optional <code>before</code> for a child or <code>folder</code> for a root.</td><td>Insert a subtree using the IDs in the tree. Each ID must be valid and unused in this draft.</td></tr>
+              <tr><td><code>createChild</code></td><td><code>parent</code>, <code>feature</code> (containment role), <code>tree</code> with only <code>concept</code> (Feature), optional <code>before</code></td><td>Create a new child. The returned change has kind <code>add</code> and contains the assigned ID.</td></tr>
+              <tr><td><code>copyPlan</code></td><td><code>node</code> (<code>Regular</code> or <code>LowPay</code>), <code>value</code> (new name, 1–200 characters), optional <code>folder</code></td><td>Copy a sample plan as a root. The returned change has kind <code>add</code> and contains the copied tree.</td></tr>
+              <tr><td><code>move</code></td><td><code>node</code>. For a move under a parent, send <code>parent</code> and <code>feature</code> with optional <code>before</code>. For a move to the root level, omit <code>parent</code> and optionally set <code>folder</code>.</td><td>Move an existing node with its descendants. The optional <code>before</code> node must belong to the destination parent.</td></tr>
+              <tr><td><code>remove</code></td><td><code>node</code></td><td>Remove a node and its descendants.</td></tr>
+              <tr><td><code>folder</code></td><td><code>node</code> (root ID), <code>folder</code> (string)</td><td>Set the folder of an existing root. Use an empty string for the top level.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Use <code>/</code> between nonempty folder names, with a maximum of 200 characters and no dots or backslashes. Omitting <code>before</code> appends the child.</p>
+      </div>
+    </section>
+    <section class="ref" id="payloads">
+      <h2>JSON payloads</h2>
+      <div class="schemas">
+        <details class="panel" open>
+          <summary>Identifiers and pages</summary>
+          <div class="ref-body">
+            <p>Use <code>id</code> from the repository, branch, root, node, or job response that matches the request. Repository, draft epoch, batch, and job IDs are UUID strings. PostgreSQL branch and commit IDs are UUID strings. Dolt branch IDs are branch names and Dolt commit IDs are 32-character hashes. Recording IDs are integers. MPS node and feature IDs are strings.</p>
+            <p>Paged responses have <code>items</code>, <code>offset</code>, <code>limit</code>, and <code>more</code>. Request the next page at <code>offset + limit</code> while <code>more</code> is true. Defaults are <code>offset=0</code> and <code>limit=50</code>. The limit range is 1–250.</p>
+          </div>
+        </details>
+        <details class="panel">
+          <summary>Commits and draft state</summary>
+          <div class="ref-body">
+            <p>A commit has <code>id</code>, <code>parent</code> (the first parent or null), <code>parents</code> (an array), <code>message</code>, <code>time</code> (ISO timestamp), and <code>edits</code> (number).</p>
+            <p>A draft <code>State</code> has <code>epoch</code>, <code>revision</code>, <code>head</code>, <code>pendingEdits</code>, <code>changedRoots</code>, and <code>busy</code>. Revisions are scoped to an epoch. A fresh checkout after discard, merge, bulk generation, a clean head refresh, or restart assigns a new epoch. Committing the working copy advances the revision and clears pending changes.</p>
+          </div>
+        </details>
+        <details class="panel">
+          <summary>Root trees, node details, and targets</summary>
+          <div class="ref-body">
+            <p>A root tree response has <code>folder</code> and <code>tree</code>. A <code>Node</code> has <code>id</code>, <code>concept</code> (Feature), <code>properties</code> (array of <code>{feature, value}</code>), <code>references</code> (array of <code>{feature, target}</code>), and <code>children</code> (array of <code>{role, node}</code>). Each child <code>node</code> has the same recursive shape. In a submitted tree the three arrays may be omitted for empty collections.</p>
+            <p>Node details return <code>label</code>, properties, and richer reference fields with <code>target</code>, <code>resolved</code>, and <code>label</code>. Their <code>children</code> entries describe available containment roles and their legal concepts. Use the root tree to read the existing descendants.</p>
+            <p>A <code>Target</code> has <code>model</code>, <code>node</code>, and <code>hint</code>. A null <code>model</code> refers to the containing model. A null <code>node</code> with a target object represents a name-based reference. A null <code>target</code> clears the reference.</p>
+          </div>
+        </details>
+        <details class="panel">
+          <summary>Recordings, row keys, and events</summary>
+          <div class="ref-body">
+            <p>A recording has <code>id</code>, <code>state</code> (<code>ACTIVE</code> or <code>NOT ACTIVE</code>), <code>started</code>, <code>stopped</code> (null while active), and <code>branch</code> (null in PostgreSQL, a branch name in Dolt).</p>
+            <p>Row keys are JSON objects with every column from the table’s <code>primaryKey</code>. Pass them as URL-encoded query values. An event has <code>event</code>, <code>table</code>, <code>operation</code>, <code>key</code>, <code>before</code>, <code>after</code>, and <code>transaction</code>. An insert has a null <code>before</code> and a delete has a null <code>after</code>. The transaction is a PostgreSQL transaction ID string or a Dolt commit hash.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+    <section class="ref" id="errors">
+      <h2>HTTP status codes</h2>
+      <div class="panel ref-body">
+        <table class="doc-table">
+          <thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>200</code></td><td>Success, including creates, actions, and deletes. An empty active-recording lookup returns JSON <code>null</code>.</td></tr>
+            <tr><td><code>400</code></td><td>Invalid input, malformed JSON, or an unknown node in a loaded revision.</td></tr>
+            <tr><td><code>404</code></td><td>Unknown route or missing resource. PostgreSQL whole-root storage also returns this for merge.</td></tr>
+            <tr><td><code>409</code></td><td>Conflict, such as a stale draft or head, duplicate name, conflicting merge, or an already active recording.</td></tr>
+            <tr><td><code>413</code></td><td>Request body exceeds 32 MiB.</td></tr>
+            <tr><td><code>415</code></td><td>Request body must have <code>Content-Type: application/json</code>.</td></tr>
+            <tr><td><code>423</code></td><td>A workload is running on a branch required for the requested operation.</td></tr>
+            <tr><td><code>500</code></td><td>The backend failed to complete the request. It logs the error.</td></tr>
+            <tr><td><code>503</code></td><td>The listener or workload queue is at capacity, or the server is shutting down.</td></tr>
+          </tbody>
+        </table>
+        <pre tabindex="0"><code>{ "error": "The working copy changed. Refresh it before retrying the edit." }</code></pre>
+      </div>
+    </section>
+    <section class="ref" id="transport">
+      <h2>Request conventions</h2>
+      <div class="panel ref-body">
+        <ul>
+          <li>Use the editor or inspector origin shown above. The selector uses the default ports. For a running installation with port overrides, <a href="#list-experiments">read the experiment catalog</a> on either service.</li>
+          <li>Replace sample identifiers and concurrency values with the ones returned by your server. URL-encode each path segment and query value. For example, Dolt branch <code>work/pilot</code> becomes <code>work%2Fpilot</code> in a path.</li>
+          <li>Send POST bodies as UTF-8 JSON with <code>Content-Type: application/json</code>. For actions with no fields, send <code>{}</code>. Responses use UTF-8 JSON with <code>Cache-Control: no-store</code>.</li>
+          <li>Examples show representative data and shortened collections. <strong>Copy as PowerShell</strong> copies an <code>Invoke-RestMethod</code> command using the selected origin and sample inputs.</li>
+        </ul>
+      </div>
+    </section>
+    <details class="ref panel ref-body">
+      <summary>Source files</summary>
+      <ul>
+        <li><a href="../server/src/testbed/server/Api.java">Api.java</a>, <a href="../server/src/testbed/server/HttpApp.java">HttpApp.java</a>, and <a href="../experiments.json">experiments.json</a> define routes, HTTP handling, and default origins.</li>
+        <li><a href="../shared/src/testbed/shared/Wire.java">Wire.java</a>, <a href="../server/src/testbed/server/Workspace.java">Workspace.java</a>, <a href="../server/src/testbed/server/Draft.java">Draft.java</a>, and <a href="../server/src/testbed/server/AgreementEditing.java">AgreementEditing.java</a> define editor payloads and validation.</li>
+        <li><a href="../server/src/testbed/server/Inspector.java">Inspector.java</a> and <a href="../server/src/testbed/server/DoltInspector.java">DoltInspector.java</a> define table and recording payloads.</li>
+      </ul>
+    </details>
+  </div>
+</main>
+<script>
+
+  const profiles = [
+    { id: "postgres", name: "PostgreSQL", backend: "postgres", editorUrl: "http://127.0.0.1:8080", inspectorUrl: "http://127.0.0.1:8081" },
+    { id: "dolt", name: "Dolt", backend: "dolt", editorUrl: "http://127.0.0.1:8090", inspectorUrl: "http://127.0.0.1:8091" },
+    { id: "dolt-blocks", name: "Dolt Blocks", backend: "dolt", editorUrl: "http://127.0.0.1:8100", inspectorUrl: "http://127.0.0.1:8101" },
+    { id: "postgres-blocks", name: "PostgreSQL Blocks", backend: "postgres", editorUrl: "http://127.0.0.1:8110", inspectorUrl: "http://127.0.0.1:8111" }
+  ];
+
+  const repo = "/api/repositories/{repoId}";
+  const branch = repo + "/branches/{branchId}";
+  const commit = repo + "/commits/{commitId}";
+  const draft = branch + "/working-copy";
+  const recording = "/api/recordings/{recordingId}";
+  const experiment = "/api/experiments";
+  const tableRows = "/api/tables/{table}/rows";
+
+  const field = (name, type, presence, description) => ({ name, type, presence, description });
+  const pathFields = {
+    repoId: field("repoId", "UUID string", "Required", "Repository id from List repositories or repository from Set up."),
+    branchId: field("branchId", "string", "Required", "Branch id from List branches. UUID in PostgreSQL, branch name in Dolt."),
+    commitId: field("commitId", "string", "Required", "Commit id from branch history or a publish response."),
+    rootId: field("rootId", "string", "Required", "MPS root node id from the root list for this revision."),
+    nodeId: field("nodeId", "string", "Required", "MPS node id from a root tree or snapshot."),
+    table: field("table", "string", "Required", "Table name from List schema tables."),
+    jobId: field("jobId", "UUID string", "Required", "The id returned by a generation request."),
+    recordingId: field("recordingId", "integer", "Required", "Session id from Start recording or List recordings.")
+  };
+  const pagination = [
+    field("offset", "integer", "Optional", "Skip this many results. Default 0, minimum 0."),
+    field("limit", "integer", "Optional", "Page size from 1 to 250. Default 50.")
+  ];
+  const rowKey = field("key", "URL-encoded JSON object", "Optional", "Supply a value for every column of the table’s primary key.");
+  const direction = field("direction", "asc | desc", "Optional", "Default asc. Used when sort is supplied.");
+  const liveSort = field("sort", "string", "Optional", "Column name. The default orders by primary key.");
+  const recordedSort = field("sort", "string", "Optional", "Column name or @change to sort by operation. The default orders by primary key and event order.");
+  const branchQuery = field("branch", "string", "Optional", "Dolt branch name, default main. PostgreSQL reads the current table.");
+  const epoch = field("epoch", "UUID string", "Required", "The working copy’s current epoch.");
+  const revision = field("revision", "integer", "Required", "The working copy’s current revision.");
+  const expectedHead = field("head", "string", "Required", "Expected branch head from the current draft state.");
+  const message = field("message", "string", "Required", "Nonblank commit message of up to 1,000 characters.");
+  const workloadFields = [
+    field("repository", "UUID string", "Required", "Repository id."),
+    field("branch", "string", "Required", "Branch id in that repository."),
+    field("seed", "decimal string", "Optional", "Signed 64-bit integer. The server generates one if omitted.")
+  ];
+  const pageQuery = { limit: 25 };
+  const page = (items, limit = 25) => ({ items, offset: 0, limit, more: false });
+
+  function sampleData(profile) {
+    const dolt = profile.backend === "dolt";
+    const repoId = "f44b528d-1bf5-494a-9bfe-2918e80ff240";
+    const modelName = "testbed.agreement." + repoId.replaceAll("-", "_");
+    const model = repoId + "/r:" + repoId + "(" + modelName + "/" + modelName + ".plans)";
+    const repository = { id: repoId, name: "Agreement Demo", model };
+    const commitId = n => dolt
+      ? "6n27r4kcdq1f9u48vgpij3a2e0tshm" + String(n).padStart(2, "0")
+      : "3a100000-8000-4300-a000-" + String(n).padStart(12, "0");
+    const initialCommit = {
+      id: commitId(1), parent: null, message: "Initialize Agreement project", time: "2026-11-26T09:00:00Z", edits: 4, parents: []
+    };
+    const main = { id: dolt ? "main" : "2b200000-8000-4200-a000-000000000001", name: "main", head: initialCommit.id };
+    const topic = { id: dolt ? "work/pilot" : "2b200000-8000-4200-a000-000000000002", name: "work/pilot", head: commitId(2) };
+    const publishMessage = "Rename Regular plan";
+    const mergeMessage = "Merge work/pilot";
+    const publishedCommit = {
+      id: commitId(3), parent: main.head, message: publishMessage, time: "2026-11-26T09:08:20Z", edits: 1, parents: [main.head]
+    };
+    const mergedCommit = {
+      id: commitId(4), parent: main.head, message: mergeMessage, time: "2026-11-26T09:09:00Z", edits: 0, parents: [main.head, topic.head]
+    };
+    const sampleEpoch = "dcdedafe-c0c9-4e34-919e-861ad623ff01";
+    const freshEpoch = "dcdedafe-c0c9-4e34-919e-861ad623ff02";
+    const state = { epoch: sampleEpoch, revision: 0, head: main.head, pendingEdits: 0, changedRoots: 0, busy: false };
+    const editedState = { ...state, revision: 1, pendingEdits: 1, changedRoots: 1 };
+    const publishedState = { ...state, revision: 2, head: publishedCommit.id };
+    const mergedState = { ...state, epoch: freshEpoch, head: mergedCommit.id };
+
+    const rootId = "3285699431219224975";
+    const nodeId = "3285699431219224976";
+    const planConcept = { id: "144f7012-c2d5-43be-be2b-4bfb7dff6503/1111790951422", name: "jetbrains.mps.samples.agreementLanguage.structure.Plan" };
+    const eventConcept = { id: "144f7012-c2d5-43be-be2b-4bfb7dff6503/1111791038612", name: "jetbrains.mps.samples.agreementLanguage.structure.Event" };
+    const eventRole = { id: planConcept.id + "/1111791084333", name: "event" };
+    const nameFeature = { id: "ceab5195-25ea-4f22-9b92-103b95ca8c0c/1169194658468/1169194664001", name: "name" };
+    const typeFeature = { id: eventConcept.id + "/1111793668132", name: "type" };
+    const target = {
+      model: "r:00000000-0000-4000-0000-011c8959040b(jetbrains.mps.samples.agreementLanguage.declarations)",
+      node: "1112316644479",
+      hint: "TAX"
+    };
+    const eventNode = {
+      id: nodeId, concept: eventConcept, properties: [], references: [{ feature: typeFeature, target }], children: []
+    };
+    const rootSummary = { id: rootId, folder: "Residential/Standard", label: "Regular", concept: "Plan" };
+    const rootTree = label => ({
+      id: rootId, concept: planConcept, properties: [{ feature: nameFeature, value: label }], references: [],
+      children: [{ role: eventRole, node: eventNode }]
+    });
+    const root = { folder: rootSummary.folder, tree: rootTree(rootSummary.label) };
+    const editedRoot = { ...root, tree: rootTree("Pilot plan") };
+    const nodeDetails = {
+      id: nodeId, label: "Event", concept: eventConcept, properties: [],
+      references: [{ feature: typeFeature, target, resolved: true, label: "TAX" }],
+      children: []
+    };
+    const targetChoice = { target, label: "TAX", concept: "EventType" };
+    const batchId = "a10c0934-f85d-4d3c-a911-e0c6fb81567e";
+    const edit = { kind: "property", node: rootId, feature: nameFeature, value: "Pilot plan" };
+    const batchResult = {
+      id: batchId, state: editedState,
+      changes: [{ ...edit, parent: null, before: null, target: null, tree: null, folder: null }]
+    };
+
+    const table = dolt ? "roots" : "branches";
+    const sortColumn = dolt ? "label" : "name";
+    const tableKey = dolt ? { repo_id: repoId, root_id: rootId } : { repo_id: repoId, id: main.id };
+    const sqlRoot = (id, label, tree) => ({
+      repo_id: repoId, root_id: id, folder: root.folder, label, concept: "Plan",
+      ...(profile.id === "dolt" ? { tree } : {})
+    });
+    const beforeRow = dolt ? sqlRoot(rootId, "Regular", root.tree) : { ...tableKey, name: main.name, head_id: main.head };
+    const afterRow = dolt ? sqlRoot(rootId, "Pilot plan", editedRoot.tree) : { ...beforeRow, head_id: publishedCommit.id };
+    const untouchedRow = dolt
+      ? sqlRoot("3285699431219224999", "Regular 3", { ...rootTree("Regular 3"), id: "3285699431219224999", children: [] })
+      : { repo_id: repoId, id: topic.id, name: topic.name, head_id: topic.head };
+    const tableInfo = {
+      name: table, changes: false, columns: Object.keys(beforeRow), primaryKey: Object.keys(tableKey),
+      foreignKeys: [{
+        targetTable: "repositories",
+        columns: [{ column: "repo_id", targetColumn: "id", position: 1 }]
+      }, ...(dolt ? [] : [{
+        targetTable: "commits",
+        columns: [{ column: "repo_id", targetColumn: "repo_id", position: 1 }, { column: "head_id", targetColumn: "id", position: 2 }]
+      }])]
+    };
+    const active = { id: 7, state: "ACTIVE", started: "2026-11-26T09:05:00Z", stopped: null, branch: dolt ? main.id : null };
+    const stopped = { ...active, state: "NOT ACTIVE", stopped: "2026-11-26T09:10:00Z" };
+    const event = {
+      event: 1, table, operation: "UPDATE", key: tableKey, before: beforeRow, after: afterRow,
+      transaction: dolt ? publishedCommit.id : "728"
+    };
+    const rootsJob = {
+      id: "2b3431f0-cf27-4e05-ad4f-edb6d57c5f18", kind: "roots", status: "RUNNING", total: 3, completed: 0,
+      commits: 0, edits: 0, error: null, seed: "42"
+    };
+    const commitsJob = { ...rootsJob, id: "2b3431f0-cf27-4e05-ad4f-edb6d57c5f19", kind: "commits", total: 2 };
+    return {
+      profile, dolt, repository, initialCommit, main, topic, publishMessage, mergeMessage, publishedCommit,
+      mergedCommit, state, editedState, publishedState, mergedState, freshEpoch, rootSummary, root, editedRoot,
+      nodeDetails, targetChoice, typeFeature, batchId, edit, batchResult, table, sortColumn, tableKey, afterRow,
+      untouchedRow, tableInfo, active, stopped, event, rootsJob, commitsJob,
+      path: { repoId, branchId: main.id, commitId: initialCommit.id, rootId, nodeId, table, jobId: rootsJob.id, recordingId: active.id }
+    };
+  }
+
+  const groups = [
+    {
+      id: "discovery", title: "Discovery", service: "mixed",
+      routes: [
+        {
+          id: "editor-health", method: "GET", service: "editor", path: "/api/health", title: "Check the editor service",
+          type: "Health", result: () => ({ status: "ready", mps: "2026.1.2" })
+        },
+        {
+          id: "inspector-health", method: "GET", service: "inspector", path: "/api/health", title: "Check the inspector service",
+          type: "Health", result: () => ({ status: "ready" })
+        },
+        {
+          id: "list-experiments", method: "GET", service: "both", path: experiment, title: "Get the experiment catalog",
+          type: "Experiments", result: s => ({ current: s.profile, items: profiles }),
+          note: "Available on both services. The example URL uses the editor origin. current identifies the experiment serving the request."
+        }
+      ]
+    },
+    {
+      id: "catalog", title: "Repositories and history", service: "editor",
+      routes: [
+        {
+          id: "list-repositories", method: "GET", path: "/api/repositories", title: "List repositories",
+          type: "Repository[]", result: s => [s.repository],
+          note: "The model field is the repository’s MPS model reference."
+        },
+        {
+          id: "list-branches", method: "GET", path: repo + "/branches", title: "List branches and their heads",
+          type: "Branch[]", result: s => [s.main, s.topic]
+        },
+        {
+          id: "create-branch", method: "POST", path: repo + "/branches", title: "Create a branch from a commit",
+          body: [
+            field("name", "string", "Required", "Unique name from 1 to 120 characters. Dolt names start with a letter or digit and may contain letters, digits, dots, underscores, hyphens, and slashes."),
+            field("commit", "string", "Required", "Existing source commit id in this repository.")
+          ],
+          input: s => ({ name: s.topic.name, commit: s.main.head }),
+          type: "Branch", result: s => ({ ...s.topic, head: s.main.head }),
+          note: "The returned head is the supplied source commit. A duplicate branch name returns 409."
+        },
+        {
+          id: "delete-branch", method: "DELETE", path: branch, title: "Delete a branch",
+          query: [
+            field("head", "string", "Required", "Expected branch head id."),
+            field("discard", "boolean", "Optional", "Default false. Set true to discard any pending edits on this branch."),
+            field("epoch", "UUID string", "Conditional", "Required when discarding pending edits."),
+            field("revision", "integer", "Conditional", "Required when discarding pending edits.")
+          ],
+          examplePath: s => ({ branchId: s.topic.id }),
+          exampleQuery: s => ({ head: s.topic.head }),
+          type: "Confirmation", result: () => ({ deleted: true }),
+          note: "A stale head or pending edits without explicit discard returns 409. Dolt protects main and stops any active recording on a branch it deletes.",
+          destructive: true
+        },
+        {
+          id: "branch-history", method: "GET", path: branch + "/commits", title: "List branch commit history",
+          query: pagination, exampleQuery: () => pageQuery,
+          type: "Page<Commit>", result: s => page([s.publishedCommit, s.initialCommit]),
+          note: "PostgreSQL follows the first-parent chain. Dolt also includes commits reached through a merge’s other parent. The parent field holds the first parent and parents lists every parent."
+        },
+        {
+          id: "merge-branch", method: "POST", path: branch + "/merge", title: "Merge a committed branch",
+          body: [
+            epoch, revision, expectedHead,
+            field("source", "string", "Required", "Id of a different source branch in the repository."),
+            field("sourceHead", "string", "Required", "Expected commit id at the source branch head."),
+            message
+          ],
+          input: s => ({
+            epoch: s.state.epoch, revision: s.state.revision, head: s.state.head,
+            source: s.topic.id, sourceHead: s.topic.head, message: s.mergeMessage
+          }),
+          type: "Published", result: s => ({ commit: s.mergedCommit, state: s.mergedState }),
+          unavailable: s => s.profile.id === "postgres",
+          note: "Dolt, Dolt Blocks, and PostgreSQL Blocks support merge. The target draft must be clean and both heads must match. A conflict returns 409. If the source is already merged, the response can contain the existing head."
+        },
+        {
+          id: "branch-roots", method: "GET", path: branch + "/roots", title: "List roots committed at the branch head",
+          query: pagination, exampleQuery: () => pageQuery,
+          type: "Page<RootSummary>", result: s => page([s.rootSummary])
+        },
+        {
+          id: "branch-root", method: "GET", path: branch + "/roots/{rootId}", title: "Read a root tree committed at the branch head",
+          type: "Root", result: s => s.root
+        },
+        {
+          id: "get-commit", method: "GET", path: commit, title: "Read commit metadata",
+          type: "Commit", result: s => s.initialCommit
+        },
+        {
+          id: "commit-roots", method: "GET", path: commit + "/roots", title: "List roots at a specific commit",
+          query: pagination, exampleQuery: () => pageQuery,
+          type: "Page<RootSummary>", result: s => page([s.rootSummary])
+        },
+        {
+          id: "commit-root", method: "GET", path: commit + "/roots/{rootId}", title: "Read a root tree at a specific commit",
+          type: "Root", result: s => s.root
+        },
+        {
+          id: "commit-node", method: "GET", path: commit + "/nodes/{nodeId}", title: "Read node details at a specific commit",
+          type: "Node details", result: s => s.nodeDetails
+        }
+      ]
+    },
+    {
+      id: "working-copy", title: "Working copy", service: "editor",
+      routes: [
+        {
+          id: "draft-state", method: "GET", path: draft, title: "Read working-copy state",
+          type: "State", result: s => s.state,
+          note: "Use epoch and revision for edits, discards, commits, and merges. Commits and merges also check the expected head."
+        },
+        {
+          id: "draft-snapshot", method: "GET", path: draft + "/snapshot", title: "Read a consistent working-copy snapshot",
+          type: "Snapshot", result: s => ({ model: s.repository.model, state: s.state, roots: [s.root] }),
+          note: "The response includes the model reference, state, and all root trees, including pending edits."
+        },
+        {
+          id: "draft-feed", method: "GET", path: draft + "/changes", title: "Read changes since a draft revision",
+          query: [
+            field("epoch", "UUID string", "Optional", "Pass the last observed epoch so the server detects a reset or restart."),
+            field("since", "integer", "Optional", "Last applied revision in that epoch. Default 0, minimum 0.")
+          ],
+          exampleQuery: s => ({ epoch: s.state.epoch, since: s.state.revision }),
+          type: "Feed", result: s => ({ state: s.editedState, batches: [s.batchResult], reload: false }),
+          note: "A stale epoch or a revision outside the retained feed returns reload=true with batches=[]. Read a fresh snapshot in that case. Some server-generated feed entries have id=null."
+        },
+        {
+          id: "draft-roots", method: "GET", path: draft + "/roots", title: "List roots in the working copy",
+          query: pagination, exampleQuery: () => pageQuery,
+          type: "Page<RootSummary>", result: s => page([{ ...s.rootSummary, label: "Pilot plan" }])
+        },
+        {
+          id: "draft-root", method: "GET", path: draft + "/roots/{rootId}", title: "Read a working-copy root tree",
+          type: "Root", result: s => s.editedRoot
+        },
+        {
+          id: "draft-node", method: "GET", path: draft + "/nodes/{nodeId}", title: "Read working-copy node details",
+          type: "Node details", result: s => s.nodeDetails,
+          note: "The response lists editable fields, reference resolution, and the child concepts allowed in each available containment role."
+        },
+        {
+          id: "draft-targets", method: "GET", path: draft + "/nodes/{nodeId}/targets", title: "Find reference targets",
+          query: [
+            field("ref", "string", "Required", "Reference feature id from the node details."),
+            field("q", "string", "Optional", "Case-insensitive substring to match against target labels. Default empty.")
+          ],
+          exampleQuery: s => ({ ref: s.typeFeature.id, q: "tax" }),
+          type: "TargetChoice[]", result: s => [s.targetChoice],
+          note: "Returns at most 250 legal choices. Use the returned target object in a reference edit."
+        },
+        {
+          id: "draft-edit", method: "POST", path: draft + "/edits", title: "Apply an ordered edit batch",
+          body: [field("id", "UUID string", "Required", "Unique batch id."), epoch, revision,
+            field("edits", "Edit[]", "Required", "Array of operations in application order.")],
+          input: s => ({ id: s.batchId, epoch: s.state.epoch, revision: s.state.revision, edits: [s.edit] }),
+          type: "BatchResult", result: s => s.batchResult,
+          note: "The server rolls back the batch if an edit fails. changes contains the effective, normalized edits. Each draft retains its latest 256 accepted batch receipts. An identical retry of a retained id returns its saved result. Reusing a retained id with a different body returns 409.",
+          related: ["Edit operation fields", "#edit-operations"]
+        },
+        {
+          id: "draft-commit", method: "POST", path: draft + "/commit", title: "Commit the working copy",
+          body: [epoch, revision, expectedHead, message],
+          input: s => ({ epoch: s.editedState.epoch, revision: s.editedState.revision, head: s.editedState.head, message: s.publishMessage }),
+          type: "Published", result: s => ({ commit: s.publishedCommit, state: s.publishedState }),
+          note: "Publishes pending changes and advances the branch head. A draft with no changes, a stale revision, or a stale head returns 409."
+        },
+        {
+          id: "draft-discard", method: "POST", path: draft + "/discard", title: "Discard working-copy edits",
+          body: [epoch, revision], input: s => ({ epoch: s.editedState.epoch, revision: s.editedState.revision }),
+          type: "State", result: s => ({ ...s.state, epoch: s.freshEpoch }),
+          note: "Drops shared pending edits on this branch and reloads the committed head. The returned state has a fresh epoch.",
+          destructive: true
+        }
+      ]
+    },
+    {
+      id: "experiments", title: "Experiment jobs and setup", service: "editor",
+      routes: [
+        {
+          id: "setup", method: "POST", path: experiment + "/setup", title: "Set up the Agreement sample project",
+          input: () => ({}), type: "Setup", result: s => ({ repository: s.repository.id, branch: s.main }),
+          note: "Initializes Agreement Demo, main, and four sample roots. Calling setup again returns the existing repository and main branch."
+        },
+        {
+          id: "clear", method: "POST", path: experiment + "/clear", title: "Clear the selected experiment",
+          input: () => ({}), type: "Reset result", result: () => ({ deletedRepositories: 1 }),
+          note: "Deletes all repositories and recordings in this experiment, including any active recording, and drops its working copies.",
+          destructive: true
+        },
+        {
+          id: "generate-roots", method: "POST", path: experiment + "/generate-roots", title: "Queue a root generation job",
+          body: [...workloadFields, field("count", "integer", "Optional", "Roots to generate, 1 to 100,000. Default 5,000.")],
+          input: s => ({ repository: s.repository.id, branch: s.main.id, count: 3, seed: "42" }),
+          type: "Job", result: s => s.rootsJob,
+          note: "The branch must have a clean draft. A completed job publishes all generated roots in one commit and refreshes the draft epoch on the next checkout.",
+          related: ["Poll a job", "#job"]
+        },
+        {
+          id: "generate-commits", method: "POST", path: experiment + "/generate-commits", title: "Queue a commit generation job",
+          body: [...workloadFields,
+            field("count", "integer", "Optional", "Commits to generate, 1 to 10,000. Default 10."),
+            field("changes", "integer", "Optional", "Effective edits per commit, 1 to 10,000. Default 5.")],
+          input: s => ({ repository: s.repository.id, branch: s.main.id, count: 2, changes: 3, seed: "42" }),
+          type: "Job", result: s => s.commitsJob,
+          note: "The branch must have at least one root and a clean draft. The job publishes each commit as it goes.",
+          related: ["Poll a job", "#job"]
+        },
+        {
+          id: "job", method: "GET", path: experiment + "/jobs/{jobId}", title: "Read generation job progress",
+          type: "Job", result: s => ({ ...s.rootsJob, status: "COMPLETED", completed: 3, commits: 1, edits: 3 }),
+          note: "status is RUNNING, COMPLETED, or FAILED. RUNNING includes queued jobs. A failed job has an error string. completed counts roots for a root job and commits for a commit job. The latest 256 finished jobs remain queryable until restart."
+        }
+      ]
+    },
+
+    {
+      id: "tables", title: "Schema tables", service: "inspector",
+      routes: [
+        {
+          id: "inspector-branches", method: "GET", path: "/api/branches", title: "List branches for inspection",
+          type: "string[]", result: s => s.dolt ? [s.main.id, s.topic.id] : [],
+          note: "Dolt returns branch names. PostgreSQL returns an empty array because its inspector reads the database tables directly."
+        },
+        {
+          id: "list-tables", method: "GET", path: "/api/tables", title: "List schema tables",
+          type: "Table[]", result: s => [s.tableInfo],
+          note: "Each entry lists columns, primary-key columns in order, and foreign-key mappings. A PostgreSQL capture table has changes=true."
+        },
+        {
+          id: "table-rows", method: "GET", path: tableRows, title: "Read current table rows",
+          query: [branchQuery, rowKey, liveSort, direction, ...pagination],
+          exampleQuery: s => ({
+            ...(s.dolt ? { branch: s.main.id } : {}),
+            key: JSON.stringify(s.tableKey), sort: s.sortColumn, direction: "asc", limit: 25
+          }),
+          type: "Page<row object>", result: s => page([s.afterRow]),
+          note: "Each item is a JSON object keyed by SQL column name. Column sorts put nulls last and use the primary key to break ties."
+        }
+      ]
+    },
+    {
+      id: "recordings", title: "Recordings", service: "inspector",
+      routes: [
+        {
+          id: "list-recordings", method: "GET", path: "/api/recordings", title: "List recording sessions",
+          query: pagination, exampleQuery: () => pageQuery,
+          type: "Page<Recording>", result: s => page([s.stopped]),
+          note: "The highest recording id comes first."
+        },
+        {
+          id: "active-recording", method: "GET", path: "/api/recordings/active", title: "Read the active recording",
+          type: "Recording or null", result: s => s.active,
+          note: "Returns HTTP 200 with the JSON value null when no recording is active."
+        },
+        {
+          id: "start-recording", method: "POST", path: "/api/recordings/start", title: "Start a recording",
+          body: [field("branch", "string", "Optional", "Dolt branch name, default main. PostgreSQL records across its tracked tables.")],
+          input: s => s.dolt ? { branch: s.main.id } : {},
+          type: "Recording", result: s => s.active,
+          note: "One recording can be active per experiment. Starting another returns 409. Dolt records changes along the selected branch’s first-parent history."
+        },
+        {
+          id: "get-recording", method: "GET", path: recording, title: "Read a recording",
+          type: "Recording", result: s => s.stopped
+        },
+        {
+          id: "recording-counts", method: "GET", path: recording + "/counts", title: "Count recorded changes by table and operation",
+          type: "Count[]", result: s => [{ table: s.table, operation: "UPDATE", rows: 1 }],
+          note: "A table and operation appear when the recording has one or more matching events."
+        },
+        {
+          id: "recording-events", method: "GET", path: recording + "/events", title: "Read recorded change events",
+          query: [
+            field("table", "string", "Optional", "Tracked data table name. Omit to include all tracked tables."),
+            field("operation", "INSERT | UPDATE | DELETE", "Optional", "Filter to one operation. Omit to include all three."),
+            ...pagination
+          ],
+          exampleQuery: s => ({ table: s.table, operation: "UPDATE", limit: 25 }),
+          type: "Page<Event>", result: s => page([s.event]),
+          note: "Events are returned in event order and include a primary key plus before and after row images."
+        },
+        {
+          id: "recording-rows", method: "GET", path: recording + "/rows", title: "Read the recording’s table view",
+          query: [
+            field("table", "string", "Required", "Table name from List schema tables."),
+            field("operation", "string", "Optional", "INSERT, UPDATE, DELETE, CHANGED, or UNCHANGED. Omit to include events and untouched rows."),
+            rowKey, recordedSort, direction, ...pagination
+          ],
+          exampleQuery: s => ({ table: s.table, sort: s.sortColumn, direction: "asc", limit: 25 }),
+          type: "Page<TableRow>", result: s => page([{ row: null, change: s.event }, { row: s.untouchedRow, change: null }]),
+          note: "Each item contains a row or a change event. The other field is null. A stopped Dolt session reads untouched rows at its stop revision. PostgreSQL reads the current table for untouched rows."
+        },
+        {
+          id: "stop-recording", method: "POST", path: recording + "/stop", title: "Stop the active recording",
+          input: () => ({}), type: "Recording", result: s => s.stopped,
+          note: "Supply the active session id. Otherwise the server returns 409."
+        }
+      ]
+    }
+  ];
+
+  const routeGroups = document.querySelector("#route-groups");
+  const search = document.querySelector("#route-search");
+  const profilePicker = document.querySelector("#profile");
+  const serviceButtons = [...document.querySelectorAll("[data-service]")];
+  const resultCount = document.querySelector("#result-count");
+  const toggleRoutes = document.querySelector("#toggle-routes");
+  const copyStatus = document.querySelector("#copy-status");
+  const views = [];
+  const sections = [];
+  let service = "all";
+  let samples;
+
+  function element(tag, className, text) {
+    const item = document.createElement(tag);
+    if (className) item.className = className;
+    if (text !== undefined) item.textContent = text;
+    return item;
+  }
+
+  function jsonBlock(label) {
+    const pre = element("pre");
+    pre.tabIndex = 0;
+    pre.setAttribute("aria-label", label);
+    pre.append(element("code"));
+    return pre;
+  }
+
+  function renderJson(pre, data) {
+    const json = JSON.stringify(data, null, 2);
+    const content = document.createDocumentFragment();
+    const tokens = /("(?:\\.|[^"\\])*")(:)?|\b(?:true|false|null)\b|-?\b\d+(?:\.\d+)?\b/g;
+    let index = 0;
+    for (const match of json.matchAll(tokens)) {
+      content.append(json.slice(index, match.index));
+      const kind = match[2] ? "json-key" : match[1] ? "json-string" : "json-literal";
+      content.append(element("span", kind, match[1] || match[0]));
+      if (match[2]) content.append(match[2]);
+      index = match.index + match[0].length;
+    }
+    content.append(json.slice(index));
+    pre.firstElementChild.replaceChildren(content);
+  }
+
+  function appendParams(parent, name, fields) {
+    if (!fields?.length) return;
+    const list = element("ul", "params");
+    for (const field of fields) {
+      const row = element("li");
+      const key = element("div");
+      key.append(element("code", "", field.name), element("span", "param-meta", field.presence + " · " + field.type));
+      row.append(key, element("div", "", field.description));
+      list.append(row);
+    }
+    parent.append(element("p", "param-group", name), list);
+  }
+
+  function copyCommand(button, getCommand) {
+    button.addEventListener("click", async () => {
+      const command = getCommand();
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(command);
+        copied = true;
+      } catch {
+        const field = element("textarea", "copy-fallback");
+        field.value = command;
+        field.readOnly = true;
+        document.body.append(field);
+        field.select();
+        copied = document.execCommand("copy");
+        field.remove();
+        button.focus({ preventScroll: true });
+      }
+      copyStatus.textContent = copied ? "PowerShell request copied." : "Clipboard access is unavailable.";
+      button.textContent = copied ? "Copied" : "Copy unavailable";
+      clearTimeout(button.copyTimer);
+      button.copyTimer = setTimeout(() => { button.textContent = "Copy as PowerShell"; }, 1600);
+    });
+  }
+
+  function routeView(route, groupService) {
+    const details = element("details", "route");
+    details.id = route.id;
+    const routeService = route.service || groupService;
+    const title = element("span", "route-title");
+    title.append(element("strong", "", route.title), element("code", "", route.path));
+    const summary = element("summary");
+    summary.append(element("span", "method " + route.method, route.method), title);
+    details.append(summary);
+
+    const body = element("div", "route-body");
+    if (route.note) body.append(element("p", "note" + (route.destructive ? " destructive" : ""), route.note));
+    if (route.related) {
+      const link = element("a", "", route.related[0]);
+      link.href = route.related[1];
+      const related = element("p", "note");
+      related.append(link);
+      body.append(related);
+    }
+    const columns = element("div", "io");
+    const request = element("section", "io-panel");
+    const requestHeader = element("div", "io-head");
+    const copy = element("button", "quiet", "Copy as PowerShell");
+    copy.type = "button";
+    requestHeader.append(element("h3", "", "Request example"), copy);
+    const requestContent = element("div", "io-content");
+    const url = element("code", "request-url");
+    requestContent.append(url);
+    const paths = [...route.path.matchAll(/\{(\w+)\}/g)].map(match => pathFields[match[1]]);
+    appendParams(requestContent, "Path parameters", paths);
+    appendParams(requestContent, "Query parameters", route.query);
+    appendParams(requestContent, "Body fields", route.body);
+    let requestJson;
+    if (route.input) {
+      const bodyHeader = element("p", "body-header", "JSON body · ");
+      bodyHeader.append(element("code", "", "Content-Type: application/json"));
+      requestJson = jsonBlock("Request JSON");
+      requestContent.append(bodyHeader, requestJson);
+    } else if (!paths.length && !route.query) {
+      requestContent.append(element("p", "input-none", "No parameters or body."));
+    }
+    request.append(requestHeader, requestContent);
+
+    const response = element("section", "io-panel");
+    const responseHeader = element("div", "io-head");
+    const status = element("code");
+    responseHeader.append(element("h3", "", "Response example"), status);
+    const responseContent = element("div", "io-content");
+    const type = element("p", "response-type");
+    const responseJson = jsonBlock("Response JSON");
+    responseContent.append(type, responseJson);
+    response.append(responseHeader, responseContent);
+    columns.append(request, response);
+    body.append(columns);
+    details.append(body);
+
+    let command;
+    copyCommand(copy, () => command);
+    function update(s) {
+      const params = { ...s.path, ...route.examplePath?.(s) };
+      const path = route.path.replace(/\{(\w+)\}/g, (_, key) => encodeURIComponent(params[key]));
+      const query = new URLSearchParams(route.exampleQuery?.(s)).toString();
+      const origin = routeService === "inspector" ? s.profile.inspectorUrl : s.profile.editorUrl;
+      const address = origin + path + (query ? "?" + query : "");
+      url.textContent = route.method + " " + address;
+
+      command = "Invoke-RestMethod -Method " + route.method + " -Uri '" + address.replaceAll("'", "''") + "'";
+      if (requestJson) {
+        const input = route.input(s);
+        renderJson(requestJson, input);
+        command += " -ContentType 'application/json' -Body @'\n" + JSON.stringify(input, null, 2) + "\n'@";
+      }
+      const unavailable = route.unavailable?.(s);
+      status.textContent = unavailable ? "404 Not Found" : "200 OK";
+      status.classList.toggle("unavailable", Boolean(unavailable));
+      type.textContent = unavailable ? "PostgreSQL whole-root profile" : route.type;
+      renderJson(responseJson, unavailable ? { error: "This experiment has no merge endpoint." } : route.result(s));
+    }
+
+    const terms = [route.method, route.path, route.title, route.note, route.type, routeService,
+      ...[...paths, ...(route.query || []), ...(route.body || [])].map(field => field.name + " " + field.description)];
+    return { details, routeService, searchTerms: terms.join(" ").toLowerCase(), update };
+  }
+
+  for (const group of groups) {
+    const section = element("section", "route-group");
+    section.id = group.id;
+    const heading = element("div", "group-heading");
+    heading.append(element("h2", "", group.title));
+    if (group.service !== "mixed") {
+      heading.append(element("span", "service", group.service === "editor" ? "Editor" : "Inspector"));
+    }
+    const routes = group.routes.map(route => routeView(route, group.service));
+    const list = element("div", "route-list");
+    list.append(...routes.map(view => view.details));
+    section.append(heading, list);
+    routeGroups.append(section);
+    sections.push({ section, routes });
+    views.push(...routes);
+  }
+
+  function renderProfile() {
+    const profile = profiles.find(option => option.id === profilePicker.value) || profiles[0];
+    samples = sampleData(profile);
+    for (const name of ["editor", "inspector"]) {
+      const origin = document.getElementById(name + "-origin");
+      origin.textContent = profile[name + "Url"];
+      origin.href = profile[name + "Url"] + "/";
+    }
+    for (const view of views) view.update(samples);
+  }
+
+  function visibleRoutes() {
+    return views.filter(view => !view.details.hidden);
+  }
+
+  function updateExpandButton() {
+    const visible = visibleRoutes();
+    toggleRoutes.disabled = visible.length === 0;
+    toggleRoutes.textContent = visible.length && visible.every(view => view.details.open) ? "Collapse all" : "Expand all";
+  }
+
+  function filter() {
+    const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let count = 0;
+    for (const { section, routes } of sections) {
+      let showGroup = false;
+      for (const { details, routeService, searchTerms } of routes) {
+        const visible = (service === "all" || routeService === "both" || routeService === service)
+          && terms.every(term => searchTerms.includes(term));
+        details.hidden = !visible;
+        if (visible) {
+          count++;
+          showGroup = true;
+        }
+      }
+      section.hidden = !showGroup;
+    }
+    for (const button of serviceButtons) button.setAttribute("aria-pressed", String(button.dataset.service === service));
+    resultCount.textContent = count ? count + (count === 1 ? " request" : " requests") : "No matching requests.";
+    updateExpandButton();
+  }
+
+  function followHash() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target?.matches(".route, .route-group")) return;
+    if (target.hidden || target.closest(".route-group").hidden) {
+      search.value = "";
+      service = "all";
+      filter();
+    }
+    if (target.matches(".route")) target.open = true;
+    target.scrollIntoView();
+  }
+
+  for (const profile of profiles) profilePicker.add(new Option(profile.name, profile.id));
+  profilePicker.addEventListener("change", renderProfile);
+  search.addEventListener("input", filter);
+  for (const button of serviceButtons) {
+    button.addEventListener("click", () => {
+      service = button.dataset.service;
+      filter();
+    });
+  }
+  toggleRoutes.addEventListener("click", () => {
+    const visible = visibleRoutes();
+    const open = visible.some(view => !view.details.open);
+    for (const view of visible) view.details.open = open;
+    updateExpandButton();
+  });
+  routeGroups.addEventListener("toggle", updateExpandButton, true);
+  window.addEventListener("hashchange", followHash);
+  document.addEventListener("click", event => {
+    const link = event.target.closest("a[href^='#']");
+    if (link?.hash === location.hash) followHash();
+  });
+
+  document.getElementById("editor-health").open = true;
+  renderProfile();
+  filter();
+  followHash();
+</script>
+</body>
+</html>

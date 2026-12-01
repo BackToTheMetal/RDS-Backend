@@ -1,0 +1,14 @@
+<idea-plugin>
+  <id>testbed.mps.persistence</id>
+  <name>MPS Persistence Testbed</name>
+  <version>0.1.0</version>
+  <vendor>Persistence Testbed</vendor>
+  <description>Connect an Agreement sample project to the local persistence testbed and edit its shared draft in the native MPS editor.</description>
+  <idea-version since-build="261.27258.1085" until-build="261.27258.1085"/>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>jetbrains.mps.core</depends>
+  <depends>jetbrains.mps.ide</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <toolWindow id="Persistence Testbed" anchor="right" factoryClass="testbed.plugin.TestbedToolWindow"/>
+  </extensions>
+</idea-plugin>

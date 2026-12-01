@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database diagram | MPS Persistence Testbed</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #172c40;
+    --muted: #506579;
+    --accent: #175d8a;
+    --accent-light: #eaf5fb;
+    --line: #d4e0ea;
+    --paper: #f3f6fa;
+    --white: #fff;
+    --nav: #142538;
+    --mono: Consolas, "SFMono-Regular", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.58 "Segoe UI", system-ui, sans-serif; }
+  h1, h2, h3, h4, p { margin: 0; }
+  h1 { font-size: clamp(2.25rem, 4.8vw, 3.35rem); line-height: 1.08; letter-spacing: -.055em; }
+  h2 { font-size: 1.25rem; line-height: 1.26; letter-spacing: -.018em; }
+  h3 { font-size: 1.04rem; line-height: 1.3; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:hover { color: #0d4266; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #2089b4; outline-offset: 3px; }
+  code, pre, kbd { font-family: var(--mono); }
+  code { font-size: .92em; overflow-wrap: anywhere; }
+  p code, li code, dd code, td code { color: #18486b; }
+  .wrap { width: min(1360px, calc(100% - 64px)); margin-inline: auto; }
+  .top { background: var(--nav); color: #f0f8ff; }
+  .top .wrap { display: flex; min-height: 62px; align-items: center; justify-content: space-between; gap: 16px; }
+  .project { display: flex; gap: 11px; align-items: center; font-weight: 650; }
+  .project-mark {
+    flex: none; width: 14px; height: 14px; border: 2px solid #90cfe9; border-radius: 2px;
+    box-shadow: 3px 3px 0 #90cfe945; transform: translateY(-1px);
+  }
+  .top nav { display: flex; align-items: center; gap: 8px; }
+  .top nav a { border-radius: 6px; color: #c9dbe8; padding: 7px 11px; white-space: nowrap; text-decoration: none; font-size: .88rem; }
+  .top nav a:hover { color: #fff; background: #253d52; }
+  .top nav a[aria-current="page"] { background: #2a4961; color: #fff; font-weight: 600; }
+  .hero { padding: 32px 0 29px; background: linear-gradient(115deg, #fff 58%, #e9f3f9); border-bottom: 1px solid var(--line); }
+  .hero .context { color: var(--accent); font-size: .9rem; font-weight: 650; margin-bottom: 8px; }
+  .hero p:last-child { max-width: 63ch; color: var(--muted); margin-top: 12px; }
+  main.wrap { padding-block: 25px 38px; }
+  .panel { min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: 10px; }
+  .section-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+  .segments { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: #edf2f7; border: 1px solid #d9e4ed; border-radius: 8px; }
+  .segments button {
+    padding: 5px 10px; border: 1px solid transparent; border-radius: 5px;
+    color: #3c556c; background: transparent; white-space: nowrap; font-size: .86rem;
+  }
+  .segments button:hover { background: #e2edf5; }
+  .segments button[aria-pressed="true"] { color: #174c70; background: #fff; border-color: #c3d7e7; font-weight: 650; }
+  .muted { color: var(--muted); }
+  .sources { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 24px; color: var(--muted); font-size: .85rem; }
+  .sources summary { cursor: pointer; font-weight: 650; color: var(--ink); }
+  .sources ul { margin: 9px 0 0; padding-left: 22px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 650px) {
+    .wrap { width: calc(100% - 28px); }
+    .top .wrap { align-items: flex-start; flex-direction: column; justify-content: center; gap: 7px; padding-block: 10px; }
+    .top nav { margin-left: -5px; }
+    .hero { padding-block: 25px; }
+  }
+  @media print {
+    body { background: white; }
+    .wrap { width: 100%; }
+    .top { color: var(--ink); background: white; }
+    .top nav { display: none; }
+    .hero { background: white; }
+    .panel { break-inside: avoid; }
+  }
+  .schema-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(310px, 355px); gap: 14px; align-items: start; }
+  .diagram-panel { overflow: hidden; }
+  .legend { display: flex; flex-wrap: wrap; gap: 7px 16px; padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .84rem; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .key { display: inline-block; border-radius: 4px; padding: 0 5px; background: #dff1f9; color: #174e74; font: 650 .72rem/1.55 var(--mono); }
+  .key.fk { background: #e6eee7; color: #315a3e; }
+  .connector { color: var(--accent); font-size: 1.15rem; line-height: 1; }
+  .scroll { overflow-x: auto; }
+  .diagram {
+    position: relative; isolation: isolate; min-width: 710px;
+    background: radial-gradient(#cedce7 1px, transparent 1px) 0 0 / 16px 16px, #f7fafc;
+  }
+  .diagram.migrations { min-width: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .nodes { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 57px 52px; padding: 25px 23px; align-items: center; }
+  .migrations .nodes { display: flex; justify-content: center; min-height: 180px; }
+  .entity { width: 100%; min-width: 0; min-height: 83px; padding: 9px 10px 10px; background: #fff; color: var(--ink); text-align: left; border: 1px solid #b5c9da; border-top: 3px solid #7da2be; border-radius: 7px; box-shadow: 0 2px 4px #162f4710; }
+  .entity:hover { background: #f3f9fd; border-color: #6b9abd; }
+  .entity[aria-pressed="true"] { background: #eff8fe; border-color: #3376a5; border-top-color: var(--accent); box-shadow: 0 0 0 1px #3376a5; }
+  .entity .table-name { display: block; font: 700 .93rem/1.35 var(--mono); overflow-wrap: anywhere; }
+  .entity .key-line { display: flex; align-items: baseline; gap: 6px; margin-block: 5px 2px; color: #35536b; font: .75rem/1.3 var(--mono); overflow-wrap: anywhere; }
+  .entity .role { display: block; color: var(--muted); font-size: .79rem; line-height: 1.3; }
+  .events { grid-column: 1 / -1; background: #edf4f9; border: 1px solid #b9cfdf; border-radius: 8px; padding: 12px; }
+  .events h3 { font-size: .89rem; color: #2e566f; }
+  .events .event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 10px; }
+  .event-grid .entity { min-height: 63px; padding: 7px 8px; }
+  .event-grid .entity .table-name { font-size: .83rem; }
+  .migrations .entity { width: min(100%, 295px); }
+  figcaption { color: var(--muted); padding: 9px 14px; border-top: 1px solid var(--line); font-size: .83rem; }
+  figure { margin: 0; }
+  .table-details { padding: 15px; }
+  .table-details h3 { font: 700 1.04rem/1.45 var(--mono); overflow-wrap: anywhere; }
+  .table-details p { margin-top: 6px; color: var(--muted); font-size: .88rem; }
+  .columns { border-collapse: collapse; width: 100%; margin-top: 11px; font-size: .81rem; }
+  .columns th, .columns td { border-bottom: 1px solid #e0e8ef; padding: 6px 5px; text-align: left; vertical-align: top; }
+  .columns th { background: #f2f7fb; color: #38566b; }
+  .columns .key { margin-right: 2px; }
+  .width-wrap { overflow-wrap: anywhere; }
+  .column-note { display: block; color: var(--muted); font-size: .77rem; margin-top: 2px; }
+  .relations { padding: 0; margin: 7px 0 0; list-style: none; }
+  .relations li { border-top: 1px solid var(--line); padding: 7px 0; font-size: .81rem; line-height: 1.48; }
+  .relations li:first-child { border-top: 0; padding-top: 0; }
+  .relations button { border: 0; padding: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; font-family: var(--mono); text-align: left; }
+  .table-details h4 { font-size: .9rem; margin-top: 13px; }
+  .storage-notes { margin-top: 22px; }
+  .explanation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-top: 11px; }
+  .explanation article { padding: 13px 15px; }
+  .explanation p { font-size: .88rem; color: var(--muted); margin-top: 5px; }
+  .recording-notes { margin-top: 13px; padding: 12px 15px; }
+  .recording-notes summary { cursor: pointer; font-weight: 650; }
+  .recording-notes ul { margin: 7px 0 0; padding-left: 19px; font-size: .9rem; }
+  @media (max-width: 1120px) { .schema-layout { grid-template-columns: 1fr; } }
+  @media (max-width: 710px) { .explanation { grid-template-columns: 1fr; } }
+  @media print { .schema-layout { display: block; } .diagram { min-width: 0; } .table-details { margin-top: 12px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="project"><span class="project-mark" aria-hidden="true"></span>MPS Persistence Testbed</div>
+    <nav aria-label="Reports">
+      <a href="database.html" aria-current="page">Database diagram</a>
+      <a href="#postgres-blocks">PostgreSQL Blocks</a>
+      <a href="#dolt">Dolt storage</a>
+      <a href="#dolt-blocks">Dolt Blocks</a>
+      <a href="rest-api.html">REST API</a>
+      <a href="persistence-benchmark.html">Benchmark</a>
+    </nav>
+  </div>
+</header>
+<header class="hero">
+  <div class="wrap">
+    <p class="context">PostgreSQL and Dolt</p>
+    <h1>Database diagram</h1>
+    <p>Explore the whole-root and subtree-block layouts for model history in PostgreSQL and Dolt.</p>
+  </div>
+</header>
+<main class="wrap">
+  <section aria-labelledby="relationships-heading">
+    <div class="section-heading">
+      <h2 id="relationships-heading">PostgreSQL whole-root schema relationships</h2>
+      <div class="segments" role="group" aria-label="Schema view">
+        <button type="button" data-scope="model" aria-pressed="true">Model storage</button>
+        <button type="button" data-scope="catalog" aria-pressed="false">Root catalogs</button>
+        <button type="button" data-scope="recordings" aria-pressed="false">Recordings</button>
+        <button type="button" data-scope="migrations" aria-pressed="false">Migrations</button>
+      </div>
+    </div>
+    <div class="schema-layout">
+      <figure class="panel diagram-panel">
+        <div class="legend">
+          <span><b class="key">PK</b> Primary key</span>
+          <span><b class="key fk">FK</b> Foreign key</span>
+          <span><b class="connector" aria-hidden="true">→</b> To the referenced table</span>
+        </div>
+        <div class="scroll">
+          <div class="diagram" id="diagram">
+            <canvas aria-hidden="true"></canvas>
+            <div class="nodes" id="nodes"></div>
+          </div>
+        </div>
+        <figcaption id="diagram-caption">Select a table to inspect its columns and foreign keys.</figcaption>
+      </figure>
+      <section class="panel table-details" id="table-details" aria-label="Selected table details" aria-live="polite"></section>
+    </div>
+  </section>
+
+  <section class="storage-notes" aria-labelledby="reading-root">
+    <h2 id="reading-root">How a root is loaded</h2>
+    <div class="explanation">
+      <article class="panel">
+        <h3>Follow the branch head</h3>
+        <p><code>branches.head_id</code> points to a commit in the same repository. Each commit can point to its parent.</p>
+      </article>
+      <article class="panel">
+        <h3>Resolve membership</h3>
+        <p>For a root list, seek the catalog linked to the commit. For whole-root payloads, the nearest <code>commit_roots</code> row supplies the version hash. A null hash marks removal.</p>
+      </article>
+      <article class="panel">
+        <h3>Read the version</h3>
+        <p>The matching <code>root_versions.tree</code> contains the full JSON tree. The SHA-256 hash lets commits reuse identical payloads within a repository.</p>
+      </article>
+    </div>
+    <details class="panel recording-notes">
+      <summary>Drafts, recordings, and reset</summary>
+      <ul>
+        <li>The editor server keeps the shared branch draft in memory. Commit writes changed roots and advances the branch head in one transaction.</li>
+        <li>During an active recording, row triggers store inserts, updates, and deletes in the same transaction as the data change. Event IDs order the captures and transaction IDs group them.</li>
+        <li>The inspector can combine captured changes with current rows untouched during the selected recording. Captured events are append-only between resets.</li>
+        <li>Clear Database removes repository data, drafts, and all recording sessions and captured events in a reset.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="storage-notes" aria-labelledby="postgres-blocks">
+    <h2 id="postgres-blocks">PostgreSQL Blocks storage</h2>
+    <div class="explanation">
+      <article class="panel">
+        <h3>Branches and commits</h3>
+        <p><code>branches.head_id</code> points to <code>commits.id</code>. A merge records <code>commits.merge_parent_id</code> and stores its changes relative to <code>parent_id</code>. A branch starts by pointing to an existing commit.</p>
+      </article>
+      <article class="panel">
+        <h3>Blocks and values</h3>
+        <p><code>commit_blocks</code> records the root, block ID, and payload hash at a commit. The first node in tree order supplies the block ID. <code>block_versions</code> stores immutable block payloads by hash. A node record above the 1 KiB packing target gets a block of its own. The legacy <code>node_values</code> table is retained only where old revisions or recordings need it.</p>
+      </article>
+      <article class="panel">
+        <h3>Reconstruct a revision</h3>
+        <p>Read root summaries from the commit’s catalog. Follow the first-parent chain for <code>commit_blocks</code>. Join the immutable payloads and assemble the tree by parent ID, containment role, and sibling order.</p>
+      </article>
+    </div>
+    <p><a href="node-blocks.html">Try the shared subtree layout and XML block editor</a></p>
+  </section>
+
+  <section class="storage-notes" aria-labelledby="dolt">
+    <h2 id="dolt">Dolt storage</h2>
+    <div class="explanation">
+      <article class="panel">
+        <h3>Repositories and roots</h3>
+        <p><code>roots.repo_id</code> references <code>repositories.id</code>. The key <code>(repo_id, root_id)</code> identifies a row containing the folder, label, concept, and JSON tree. This row replaces the membership and payload split in <code>commit_roots</code> and <code>root_versions</code>.</p>
+      </article>
+      <article class="panel">
+        <h3>Native branches and commits</h3>
+        <p><code>dolt_branches.hash</code> points to <code>dolt_commits.commit_hash</code>. <code>dolt_commit_ancestors</code> exposes each parent edge, including the second parent of a merge. A fork creates a branch ref at the selected commit.</p>
+      </article>
+      <article class="panel">
+        <h3>Read a committed root</h3>
+        <p><code>SELECT … FROM roots AS OF ?</code> reads the same table at a commit hash. Its snapshot includes roots inherited across a fork and changes brought in by merges.</p>
+      </article>
+    </div>
+    <details class="panel recording-notes">
+      <summary>Recordings and merge conflicts</summary>
+      <ul>
+        <li>Dolt recording sessions retain the start and stop hashes for a selected branch. The inspector shows native row diffs in that branch’s first-parent order.</li>
+        <li>A merge is recorded against the previous target head. If Dolt reports a conflict, the target stays at its previous head and the recording has no merge event.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="storage-notes" aria-labelledby="dolt-blocks">
+    <h2 id="dolt-blocks">Dolt Blocks storage</h2>
+    <div class="explanation">
+      <article class="panel">
+        <h3>Root metadata and blocks</h3>
+        <p><code>node_blocks</code> references <code>roots</code> by repository and root ID. Each JSON payload is keyed by node ID. A block’s first node in tree order supplies its ID.</p>
+      </article>
+      <article class="panel">
+        <h3>Node records</h3>
+        <p>Each node record includes its parent ID, containment role, and sibling order key. A node whose properties exceed the packing target gets its own block with the properties inline. Older native revisions can retain the former <code>node_values</code> table.</p>
+      </article>
+      <article class="panel">
+        <h3>Versioned reconstruction</h3>
+        <p>Read all related rows at the same Dolt commit hash. The block records supply containment and node IDs. A merge validates the reconstructed tree before publishing.</p>
+      </article>
+    </div>
+    <p><a href="node-blocks.html">Try the subtree layout and XML block editor</a></p>
+  </section>
+
+  <details class="sources">
+    <summary>Source files</summary>
+    <ul>
+      <li><code>server/resources/migrations/V001__repository.sql</code></li>
+      <li><code>server/resources/migrations/repository_common.sql</code>, <code>V001__block_repository.sql</code></li>
+      <li><code>server/resources/migrations/V002__recording.sql</code></li>
+      <li><code>server/resources/migrations/V003__append_only_recordings.sql</code></li>
+      <li><code>server/resources/migrations/V004__remove_unused_node_values.sql</code></li>
+      <li><code>server/resources/migrations/V005__root_catalogs.sql</code></li>
+      <li><code>server/resources/migrations/V006__remove_node_locations.sql</code></li>
+      <li><code>server/resources/migrations/V007__remove_block_anchors.sql</code></li>
+      <li><code>server/src/testbed/server/Database.java</code>, <code>PostgresStore.java</code>, <code>Workspace.java</code>, <code>Inspector.java</code></li>
+      <li><code>server/src/testbed/server/DoltDatabase.java</code>, <code>DoltStore.java</code>, <code>DoltInspector.java</code></li>
+      <li><code>server/src/testbed/server/BlockLayout.java</code>, <code>PostgresBlockStore.java</code>, <code>DoltBlockStore.java</code></li>
+    </ul>
+  </details>
+</main>
+<script>
+  const modelTables = {
+    repositories: {
+      role: 'Repository identity', pk: ['id'],
+      summary: 'A repository owns branches, commits, and root versions. Its MPS model identity is shared by its branches.',
+      columns: [
+        ['id', 'uuid'], ['name', 'text', 'Unique'], ['model_ref', 'text', 'Unique'],
+      ],
+    },
+    branches: {
+      role: 'Named head pointer', pk: ['repo_id', 'id'],
+      summary: 'A branch names its current commit. Branch names are unique within a repository.',
+      columns: [
+        ['repo_id', 'uuid'], ['id', 'uuid'], ['name', 'text', 'Unique with repo_id'], ['head_id', 'uuid'],
+      ],
+    },
+    commits: {
+      role: 'Revision and parent', pk: ['repo_id', 'id'],
+      summary: 'The testbed adds a commit for each published revision. Its parent is null for the first commit.',
+      columns: [
+        ['repo_id', 'uuid'], ['id', 'uuid'], ['parent_id', 'uuid', 'Nullable'],
+        ['message', 'text'], ['created_at', 'timestamptz', 'Defaults to clock_timestamp()'],
+        ['edit_count', 'integer', 'Nonnegative'],
+      ],
+    },
+    root_versions: {
+      role: 'Content-addressed tree', pk: ['repo_id', 'hash'],
+      summary: 'A distinct root tree payload within a repository. The application hashes its JSON with SHA-256.',
+      columns: [
+        ['repo_id', 'uuid'], ['hash', 'text', '64 characters'], ['tree', 'jsonb'],
+      ],
+    },
+    commit_roots: {
+      role: 'Root delta per commit', pk: ['repo_id', 'commit_id', 'root_id'],
+      summary: 'Records a root added, changed, moved, or removed in this commit. A removal leaves version_hash, folder, label, and concept null.',
+      columns: [
+        ['repo_id', 'uuid'], ['commit_id', 'uuid'], ['root_id', 'text', 'MPS root node ID'],
+        ['version_hash', 'text', 'Nullable'], ['folder', 'text', 'Nullable'],
+        ['label', 'text', 'Nullable'], ['concept', 'text', 'Nullable'],
+      ],
+    },
+  };
+
+  const eventColumns = [
+    ['event_id', 'bigint', 'Shared recording_event_id sequence'],
+    ['recording_id', 'bigint'],
+    ['row_key', 'jsonb', 'Primary key fields of the written row'],
+    ['operation', 'text', 'INSERT, UPDATE, or DELETE'],
+    ['before_row', 'jsonb', 'Null for INSERT'],
+    ['after_row', 'jsonb', 'Null for DELETE'],
+    ['transaction_id', 'text', 'PostgreSQL transaction ID'],
+  ];
+  const catalogTables = {
+    commit_root_catalogs: {
+      role: 'Commit’s root catalog', pk: ['repo_id', 'commit_id'],
+      summary: 'Each commit links to exactly one catalog. Content-only commits share the first parent’s catalog.',
+      columns: [['repo_id', 'uuid'], ['commit_id', 'uuid'], ['catalog_id', 'uuid']],
+    },
+    root_catalogs: {
+      role: 'Immutable root list', pk: ['repo_id', 'id'],
+      summary: 'A repository’s root summary snapshot. One catalog can be shared across commits and branches.',
+      columns: [['repo_id', 'uuid'], ['id', 'uuid']],
+    },
+    root_catalog_entries: {
+      role: 'Ordered root summary', pk: ['repo_id', 'catalog_id', 'root_id'],
+      summary: 'Display positions follow folder, label, and root ID order. An index on catalog and position supports paginated reads.',
+      columns: [
+        ['repo_id', 'uuid'], ['catalog_id', 'uuid'], ['root_id', 'text'], ['folder', 'text'],
+        ['label', 'text'], ['concept', 'text'], ['sort_position', 'bigint', 'Unique within the catalog'],
+      ],
+    },
+  };
+  const eventNames = [...Object.keys(modelTables), ...Object.keys(catalogTables)].map(name => 'rec_' + name);
+  const eventTables = Object.fromEntries(eventNames.map(name => [name, {
+    role: 'Captured row changes', pk: ['event_id'],
+    summary: 'Captures changes to ' + name.slice(4) + ' during recording. Before and after are JSON row images.',
+    columns: eventColumns,
+  }]));
+  const recordingTables = {
+    recordings: {
+      role: 'Recording session', pk: ['id'],
+      summary: 'Stores session timing and state. A partial unique index permits one ACTIVE recording.',
+      columns: [
+        ['id', 'bigint', 'Generated identity'], ['state', 'text', 'ACTIVE or NOT ACTIVE'],
+        ['started_at', 'timestamptz', 'Defaults to clock_timestamp()'],
+        ['stopped_at', 'timestamptz', 'Null while ACTIVE'],
+      ],
+    },
+    recording_control: {
+      role: 'Active session pointer', pk: ['singleton'],
+      summary: 'The seeded singleton coordinates Start, Stop, Clear Database, and transactions writing tracked tables.',
+      columns: [
+        ['singleton', 'boolean', 'Defaults to true and must be true'],
+        ['active_id', 'bigint', 'Nullable'],
+      ],
+    },
+    ...eventTables,
+  };
+  const migrationTables = {
+    schema_migrations: {
+      role: 'Applied SQL migrations', pk: ['version'],
+      summary: 'The startup migration runner records each applied migration in this table.',
+      columns: [['version', 'text', 'Migration filename'], ['applied_at', 'timestamptz', 'Defaults to clock_timestamp()']],
+    },
+  };
+  const tables = { ...modelTables, ...catalogTables, ...recordingTables, ...migrationTables };
+  const views = {
+    model: {
+      tables: modelTables,
+      positions: [
+        ['repositories', '2', '1'], ['branches', '1', '2'], ['commits', '2', '2'],
+        ['root_versions', '3', '2'], ['commit_roots', '2', '3'],
+      ],
+      links: [
+        ['branches', 'top', .5, 'repositories', 'left', .58, 'vertical'],
+        ['commits', 'top', .5, 'repositories', 'bottom', .5],
+        ['root_versions', 'top', .5, 'repositories', 'right', .58, 'vertical'],
+        ['branches', 'right', .55, 'commits', 'left', .55],
+        ['commits', 'right', .25, 'commits', 'right', .77, 'loop'],
+        ['commit_roots', 'top', .5, 'commits', 'bottom', .5],
+        ['commit_roots', 'right', .47, 'root_versions', 'bottom', .5, 'horizontal'],
+      ],
+      caption: 'Select a table to see its columns and key mappings. The loop on commits links a child commit to its parent.',
+    },
+    catalog: {
+      tables: { commits: modelTables.commits, repositories: modelTables.repositories, ...catalogTables },
+      positions: [
+        ['commits', '1', '1'], ['repositories', '2', '1'],
+        ['commit_root_catalogs', '1', '2'], ['root_catalogs', '2', '2'], ['root_catalog_entries', '3', '2'],
+      ],
+      links: [
+        ['commits', 'right', .5, 'repositories', 'left', .5],
+        ['commit_root_catalogs', 'top', .38, 'commits', 'bottom', .38],
+        ['commits', 'bottom', .68, 'commit_root_catalogs', 'top', .68],
+        ['root_catalogs', 'top', .5, 'repositories', 'bottom', .5],
+        ['commit_root_catalogs', 'right', .5, 'root_catalogs', 'left', .5],
+        ['root_catalog_entries', 'left', .5, 'root_catalogs', 'right', .5],
+      ],
+      caption: 'Both PostgreSQL layouts use this catalog. The link and commit are published in the same transaction.',
+    },
+    recordings: {
+      tables: recordingTables,
+      positions: [['recordings', '2', '1'], ['recording_control', '3', '1']],
+      links: [
+        ['recording_control', 'left', .55, 'recordings', 'right', .55],
+        ['event_tables', 'top', .5, 'recordings', 'bottom', .5],
+      ],
+      caption: 'Each captured-event table has a recording_id foreign key to recordings.',
+    },
+    migrations: {
+      tables: migrationTables,
+      positions: [['schema_migrations', '2', '1']],
+      links: [],
+      caption: 'The migration ledger is created by the backend before it applies the SQL migrations.',
+    },
+  };
+
+  // From table, source columns, referenced table, target columns, and constraint behavior.
+  const references = [
+    ['branches', ['repo_id'], 'repositories', ['id'], 'On delete cascade'],
+    ['commits', ['repo_id'], 'repositories', ['id'], 'On delete cascade'],
+    ['root_versions', ['repo_id'], 'repositories', ['id'], 'On delete cascade'],
+    ['branches', ['repo_id', 'head_id'], 'commits', ['repo_id', 'id'], 'Deferred by default'],
+    ['commits', ['repo_id', 'parent_id'], 'commits', ['repo_id', 'id'], 'Optional parent · deferred by default'],
+    ['commit_roots', ['repo_id', 'commit_id'], 'commits', ['repo_id', 'id'], 'On delete cascade'],
+    ['commit_roots', ['repo_id', 'version_hash'], 'root_versions', ['repo_id', 'hash'], 'Optional version · deferred by default'],
+    ['commit_root_catalogs', ['repo_id', 'commit_id'], 'commits', ['repo_id', 'id'], 'On delete cascade'],
+    ['commits', ['repo_id', 'id'], 'commit_root_catalogs', ['repo_id', 'commit_id'], 'Deferred by default'],
+    ['commit_root_catalogs', ['repo_id', 'catalog_id'], 'root_catalogs', ['repo_id', 'id'], 'Deferred by default'],
+    ['root_catalogs', ['repo_id'], 'repositories', ['id'], 'On delete cascade'],
+    ['root_catalog_entries', ['repo_id', 'catalog_id'], 'root_catalogs', ['repo_id', 'id'], 'On delete cascade'],
+    ['recording_control', ['active_id'], 'recordings', ['id'], 'Optional active session'],
+    ...eventNames.map(name => [name, ['recording_id'], 'recordings', ['id'], 'One session per event']),
+  ];
+
+  const diagram = document.querySelector('#diagram');
+  const canvas = diagram.querySelector('canvas');
+  const nodes = document.querySelector('#nodes');
+  const details = document.querySelector('#table-details');
+  const scopeButtons = [...document.querySelectorAll('[data-scope]')];
+  const selected = { model: 'repositories', catalog: 'commit_root_catalogs', recordings: 'recordings', migrations: 'schema_migrations' };
+  let scope = 'model';
+
+  function makeCard(name) {
+    const table = tables[name];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'entity';
+    button.dataset.table = name;
+    button.innerHTML = `<span class="table-name">${name}</span><span class="key-line"><b class="key">PK</b> ${table.pk.join(', ')}</span>`;
+    if (!eventNames.includes(name)) button.innerHTML += `<span class="role">${table.role}</span>`;
+    button.addEventListener('click', () => selectTable(name));
+    return button;
+  }
+
+  function showScope(next) {
+    scope = next;
+    diagram.className = 'diagram ' + scope;
+    const view = views[scope];
+    nodes.replaceChildren(...view.positions.map(([name, column, row]) => {
+      const card = makeCard(name);
+      card.style.gridColumn = column;
+      card.style.gridRow = row;
+      return card;
+    }));
+    if (scope === 'recordings') {
+      const group = document.createElement('section');
+      group.className = 'events';
+      group.dataset.group = 'event_tables';
+      group.innerHTML = '<h3>Captured row changes</h3><div class="event-grid"></div>';
+      group.querySelector('.event-grid').append(...eventNames.map(makeCard));
+      nodes.append(group);
+    }
+    for (const button of scopeButtons) button.setAttribute('aria-pressed', button.dataset.scope === scope);
+    document.querySelector('#diagram-caption').textContent = view.caption;
+    updateSelection();
+  }
+
+  function selectTable(name) {
+    const next = Object.hasOwn(views[scope].tables, name) ? scope : Object.keys(views).find(view => Object.hasOwn(views[view].tables, name));
+    selected[next] = name;
+    if (next === scope) updateSelection();
+    else showScope(next);
+  }
+
+  function updateSelection() {
+    const name = selected[scope];
+    const table = tables[name];
+    for (const card of nodes.querySelectorAll('[data-table]')) card.setAttribute('aria-pressed', card.dataset.table === name);
+    const related = references.filter(([from, , to]) => from === name || to === name);
+    const columns = table.columns.map(([column, type, note]) => {
+      const pk = table.pk.includes(column) ? '<b class="key">PK</b>' : '';
+      const fk = references.some(([from, fields]) => from === name && fields.includes(column)) ? '<b class="key fk">FK</b>' : '';
+      return `<tr><td><code>${column}</code></td><td><code>${type}</code> ${pk}${fk}${note ? `<span class="column-note">${note}</span>` : ''}</td></tr>`;
+    }).join('');
+    const label = (tableName, fields) => {
+      const link = tableName === name ? `<code>${tableName}</code>` : `<button type="button" data-to="${tableName}">${tableName}</button>`;
+      return `${link} <code>(${fields.join(', ')})</code>`;
+    };
+    const foreignKeys = related.map(([from, fields, to, target, note]) =>
+      `<li>${label(from, fields)} <span aria-label="references">→</span> ${label(to, target)}<span class="column-note">${note}</span></li>`).join('');
+    details.innerHTML = `<h3>${name}</h3><p>${table.summary}</p>
+      <table class="columns"><thead><tr><th scope="col">Column</th><th scope="col">Type and constraints</th></tr></thead>
+      <tbody>${columns}</tbody></table>
+      ${foreignKeys ? `<h4>Foreign keys</h4><ul class="relations">${foreignKeys}</ul>` : ''}`;
+    for (const button of details.querySelectorAll('[data-to]')) {
+      button.addEventListener('click', () => {
+        selectTable(button.dataset.to);
+        nodes.querySelector(`[data-table="${button.dataset.to}"]`).focus({ preventScroll: true });
+      });
+    }
+    drawConnections();
+  }
+
+  function point(rect, side, fraction) {
+    if (side === 'left' || side === 'right') {
+      return [side === 'left' ? rect.x : rect.x + rect.width, rect.y + rect.height * fraction];
+    }
+    return [rect.x + rect.width * fraction, side === 'top' ? rect.y : rect.y + rect.height];
+  }
+
+  function drawConnections() {
+    const bounds = diagram.getBoundingClientRect();
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(bounds.width * ratio);
+    canvas.height = Math.round(bounds.height * ratio);
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.scale(ratio, ratio);
+    context.lineJoin = 'round';
+    const boxes = Object.fromEntries([...nodes.querySelectorAll('[data-table], [data-group]')].map(element => {
+      const rect = element.getBoundingClientRect();
+      return [element.dataset.table || element.dataset.group, {
+        x: rect.x - bounds.x, y: rect.y - bounds.y, width: rect.width, height: rect.height,
+      }];
+    }));
+    const active = selected[scope];
+    for (const [from, startSide, startFraction, to, endSide, endFraction, route] of views[scope].links) {
+      const [x, y] = point(boxes[from], startSide, startFraction);
+      const [endX, endY] = point(boxes[to], endSide, endFraction);
+      const highlighted = active === from || active === to || (from === 'event_tables' && eventNames.includes(active));
+      context.strokeStyle = context.fillStyle = highlighted ? '#2374a3' : '#7d98ae';
+      context.lineWidth = highlighted ? 2.25 : 1.55;
+      context.beginPath();
+      context.moveTo(x, y);
+      let previous = [x, y];
+      if (route === 'loop') {
+        previous = [endX + 28, endY];
+        context.bezierCurveTo(x + 32, y, previous[0], previous[1], endX, endY);
+      } else {
+        if (route === 'vertical') previous = [x, endY];
+        if (route === 'horizontal') previous = [endX, y];
+        context.lineTo(...previous);
+        context.lineTo(endX, endY);
+      }
+      context.stroke();
+      const angle = Math.atan2(endY - previous[1], endX - previous[0]);
+      context.beginPath();
+      context.moveTo(endX, endY);
+      for (const offset of [-.52, .52]) {
+        context.lineTo(endX - 9 * Math.cos(angle + offset), endY - 9 * Math.sin(angle + offset));
+      }
+      context.closePath();
+      context.fill();
+    }
+  }
+
+  for (const button of scopeButtons) button.addEventListener('click', () => showScope(button.dataset.scope));
+  new ResizeObserver(drawConnections).observe(diagram);
+  showScope('model');
+</script>
+</body>
+</html>

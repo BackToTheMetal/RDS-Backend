@@ -1,0 +1,48 @@
+.workbench { padding: 16px 24px 20px; max-width: 1720px; margin: auto; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 11px 12px; flex-wrap: wrap; }
+.selectors label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+.selectors select { min-width: 112px; max-width: 215px; font-weight: 400; }
+.revision-line { min-height: 42px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+.revision-line #return-draft { min-height: 28px; }
+.editor-panels { display: grid; grid-template-columns: minmax(200px, .75fr) minmax(275px, 1.12fr) minmax(300px, 1fr); gap: 12px; }
+.editor-panel { display: flex; flex-direction: column; height: max(410px, calc(100dvh - 270px)); }
+.editor-panel .panel-body { flex: 1; }
+.editor-panel .pagination { border-top: 1px solid var(--line); }
+.folder { padding: 0 7px 5px; }
+.folder h3 { display: flex; align-items: center; gap: 6px; color: #4d6170; padding: 8px 6px 4px; overflow-wrap: anywhere; }
+.folder h3::before { content: ''; width: 11px; height: 8px; border: 1.5px solid #708695; border-radius: 2px; flex: none; }
+.root-choice, .node-choice { width: 100%; border: 1px solid transparent; text-align: left; padding-inline: 7px; background: transparent; overflow: hidden; text-overflow: ellipsis; }
+.root-choice { padding-left: 15px; min-height: 30px; }
+.node-choice { flex: 1; min-width: 0; min-height: 29px; }
+.root-choice[aria-current], .node-choice[aria-current] { border-color: #9bd5c7; background: var(--selection); color: #075547; font-weight: 600; }
+.tree-list { list-style: none; margin: 0; padding: 6px 7px; }
+.tree-list .tree-list { padding: 0 0 0 17px; margin-left: 13px; border-left: 1px solid #dce5ea; }
+.node-row { display: flex; align-items: center; gap: 2px; margin-bottom: 1px; }
+.node-row .toggle { border: 0; min-height: 23px; width: 23px; flex: none; padding: 0; font-size: 14px; color: #526875; }
+.node-row .spacer { flex: none; width: 23px; }
+.node-role { color: #637783; font: 11px var(--mono); margin-left: 7px; font-weight: 400; }
+.node-meta, .details-group { padding: 12px 13px; border-bottom: 1px solid #e4ebef; }
+.node-meta .node-label { font-weight: 700; font-size: 17px; overflow-wrap: anywhere; }
+.node-meta .mono { display: block; overflow-wrap: anywhere; margin-top: 3px; }
+.details-group { display: grid; gap: 8px; }
+.details-group h3 { color: #40535f; }
+.property-line { display: grid; grid-template-columns: minmax(90px, 1fr) auto auto; gap: 5px; align-items: end; }
+.property-line button, .reference-line button { min-height: 31px; padding-inline: 7px; }
+.property-line input { min-height: 31px; }
+.reference-line { padding-top: 6px; border-top: 1px solid #e4ebef; overflow-wrap: anywhere; }
+.reference-line:first-of-type { border-top: 0; }
+.reference-line .row { margin-top: 6px; }
+.reference-identity { color: #526875; display: block; margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.experiments { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 14px; padding: 10px 13px; margin-top: 12px; }
+.experiments .feedback, .experiments .job { grid-column: 1 / -1; }
+.experiments button { min-height: 30px; }
+.job { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+progress { accent-color: var(--accent); min-width: 120px; }
+#history-dialog { width: 660px; }
+.history-items { max-height: 54vh; overflow: auto; }
+.history-item { padding: 9px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.history-item .metadata { overflow-wrap: anywhere; }
+.history-item code { margin-right: 7px; }
+.close-form { display: block; padding: 0; }
+@media (max-width: 1000px) { .workbench { padding-inline: 12px; } .editor-panels { grid-template-columns: minmax(165px, .65fr) minmax(205px, 1fr) minmax(265px, 1fr); gap: 8px; } .panel-heading { flex-wrap: wrap; } }
+@media (max-width: 740px) { .editor-panels { grid-template-columns: 1fr; } .editor-panel { height: 390px; } .editor-panel:last-child { height: auto; min-height: 260px; } .app-header { padding-inline: 12px !important; } }

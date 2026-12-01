@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MPS Merge Editor</title>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/editor.css">
+  <link rel="stylesheet" href="/merge.css">
+  <script type="module" src="/merge.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><div><h1>MPS Merge Editor</h1><p>Agreement persistence testbed</p></div></div>
+    <nav class="row" aria-label="Applications"><a id="node-editor" href="/">Node Editor</a><a id="experiment-peer" hidden>Database Inspector</a><span class="pill" id="connection">Connecting</span></nav>
+  </header>
+  <main class="workbench merge-workbench">
+    <form id="merge-form" class="toolbar panel" aria-label="Merge branches">
+      <div class="row selectors">
+        <label>Experiment <select id="experiment" disabled></select></label>
+        <label>Repository <select id="repository" disabled></select></label>
+        <label>Source branch <select id="source" disabled></select></label>
+        <span class="merge-arrow" aria-hidden="true">→</span>
+        <label>Target branch <select id="target" disabled></select></label>
+      </div>
+      <div class="row">
+        <button id="refresh" type="button" disabled>Refresh</button>
+        <button id="execute" type="submit" class="primary" disabled>Merge Branch</button>
+      </div>
+      <label class="merge-message">Merge message <input id="message" maxlength="1000" disabled></label>
+    </form>
+    <div class="revision-line">
+      <div class="row"><code id="heads" class="mono muted"></code><span id="draft" class="pill" hidden></span></div>
+      <p class="feedback" id="feedback" role="status"></p>
+    </div>
+    <section class="panel merge-overview" id="overview" aria-label="Merge result" hidden>
+      <div class="merge-outcome" role="status">
+        <h2 id="outcome"></h2>
+        <p id="outcome-detail" class="muted"></p>
+        <ul id="global-conflicts" class="merge-conflicts" hidden></ul>
+      </div>
+      <div class="row" id="filters" role="group" aria-label="Filter changed roots"></div>
+    </section>
+    <div class="editor-panels">
+      <section class="panel editor-panel" aria-labelledby="roots-heading">
+        <div class="panel-heading"><h2 id="roots-heading">Changed roots</h2></div>
+        <div id="roots" class="panel-body"></div>
+        <div id="roots-page" class="pagination" hidden></div>
+      </section>
+      <section class="panel editor-panel" aria-labelledby="nodes-heading">
+        <div class="panel-heading"><h2 id="nodes-heading">Changed nodes</h2></div>
+        <div id="nodes" class="panel-body"></div>
+        <div id="nodes-page" class="pagination" hidden></div>
+      </section>
+      <section class="panel editor-panel" aria-labelledby="details-heading">
+        <div class="panel-heading"><h2 id="details-heading">Change details</h2></div>
+        <div id="details" class="panel-body"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

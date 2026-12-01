@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Database Inspector</title>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/inspector.css">
+  <script type="module" src="/inspector.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><div><h1>Database Inspector</h1><p id="storage-label"></p></div></div>
+    <div class="row"><a id="experiment-peer" hidden>MPS Node Editor</a><span class="pill" id="recording-status">Connecting</span></div>
+  </header>
+  <main class="inspector">
+    <section class="panel controls" aria-label="Recording controls">
+      <div class="row">
+        <label>Experiment <select id="experiment" disabled></select></label>
+        <label id="branch-field" hidden>Branch <select id="inspect-branch"></select></label>
+        <button id="start" class="primary" disabled>Start Recording</button><button id="stop" class="danger" disabled>Stop Recording</button><button id="refresh">Refresh</button>
+      </div>
+      <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+    </section>
+    <div class="layout">
+      <aside class="panel navigation">
+        <div class="panel-heading"><h2>Schema tables</h2></div>
+        <nav id="tables" aria-label="Schema tables"></nav>
+        <div class="panel-heading" id="system-tables-heading" hidden><h2>Dolt system tables</h2></div>
+        <nav id="system-tables" aria-label="Dolt system tables" hidden></nav>
+        <div class="panel-heading"><h2>Recordings</h2></div>
+        <nav id="sessions" aria-label="Recording sessions"></nav>
+        <div class="pagination" id="sessions-page"></div>
+      </aside>
+      <section class="panel main-panel" aria-labelledby="view-title">
+        <div class="panel-heading">
+          <div><h2 id="view-title">Database rows</h2><p class="muted" id="view-meta"></p></div>
+          <div id="view-actions" class="row" hidden>
+            <select id="operation" aria-label="Filter by operation"></select>
+            <button id="live-rows" hidden>Live rows</button>
+            <button id="show-all-rows" hidden>Show all rows</button>
+          </div>
+        </div>
+        <div id="content" class="content"><p class="empty">Select a table or recording.</p></div>
+        <div id="page" class="pagination"></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="value-dialog" aria-labelledby="value-title">
+    <div class="panel-heading"><h2 id="value-title">Value</h2><form method="dialog"><button>Close</button></form></div>
+    <pre id="value-content"></pre>
+  </dialog>
+</body>
+</html>

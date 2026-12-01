@@ -1,0 +1,30 @@
+[
+  {
+    "id": "postgres",
+    "name": "PostgreSQL",
+    "backend": "postgres",
+    "editorUrl": "http://127.0.0.1:8080",
+    "inspectorUrl": "http://127.0.0.1:8081"
+  },
+  {
+    "id": "dolt",
+    "name": "Dolt",
+    "backend": "dolt",
+    "editorUrl": "http://127.0.0.1:8090",
+    "inspectorUrl": "http://127.0.0.1:8091"
+  },
+  {
+    "id": "dolt-blocks",
+    "name": "Dolt Blocks",
+    "backend": "dolt",
+    "editorUrl": "http://127.0.0.1:8100",
+    "inspectorUrl": "http://127.0.0.1:8101"
+  },
+  {
+    "id": "postgres-blocks",
+    "name": "PostgreSQL Blocks",
+    "backend": "postgres",
+    "editorUrl": "http://127.0.0.1:8110",
+    "inspectorUrl": "http://127.0.0.1:8111"
+  }
+]

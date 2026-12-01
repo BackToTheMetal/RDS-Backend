@@ -1,0 +1,53 @@
+:root { --accent: #235b8a; --accent-dark: #19456c; --selection: #e7f0fa; }
+.mark { border-color: #8cc3ef; box-shadow: 4px 4px 0 #8cc3ef55; }
+.inspector { max-width: 1720px; margin: auto; padding: 16px 24px 24px; }
+.controls { min-height: 56px; display: flex; align-items: center; gap: 16px; padding: 9px 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.layout { display: grid; grid-template-columns: minmax(210px, 240px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.navigation .panel-heading:not(:first-child) { border-top: 1px solid var(--line); }
+.navigation nav { padding: 6px; display: grid; gap: 1px; }
+.navigation nav .empty { padding: 10px 8px; }
+.nav-option { text-align: left; background: transparent; border: 1px solid transparent; line-height: 1.4; min-height: 30px; }
+.nav-option.table-option { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.table-count { color: #465c6d; background: #eaf0f5; border-radius: 10px; padding: 1px 7px; font-variant-numeric: tabular-nums; }
+.nav-option[aria-current] { background: var(--selection); color: #16446b; border-color: #a4c5df; font-weight: 600; }
+.nav-option small { color: var(--muted); display: block; }
+.main-panel { min-height: 460px; }
+.main-panel .panel-heading { min-height: 59px; flex-wrap: wrap; }
+#view-meta { font-size: 12px; padding-top: 3px; }
+#operation { max-width: 150px; }
+.content { display: grid; min-width: 0; }
+.table-scroll { overflow: auto; max-height: max(340px, calc(100dvh - 230px)); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #e4eaef; vertical-align: top; }
+th { color: #405361; white-space: nowrap; background: #f4f7fa; position: sticky; top: 0; z-index: 1; }
+th:has(.sort-header) { padding: 0; }
+.sort-header { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; border: 0; border-radius: 0; background: transparent; font-weight: inherit; }
+th[aria-sort] .sort-header { color: var(--accent-dark); background: var(--selection); }
+.sort-header:hover:not(:disabled) { background: #e3edf5; }
+.sort-header:focus-visible { outline-offset: -3px; }
+.sort-arrow { color: #5e7484; }
+th[aria-sort] .sort-arrow { color: inherit; }
+td.value { min-width: 100px; max-width: 250px; overflow-wrap: anywhere; }
+td button.value-button { border: none; color: #19456c; padding: 0 2px; min-height: 23px; background: transparent; }
+.foreign-key { display: inline-block; max-width: 100%; color: var(--accent-dark); text-underline-offset: 2px; }
+.foreign-key:hover { color: var(--accent); text-decoration-thickness: 2px; }
+.unchanged-row-label { display: inline-block; padding: 3px 9px; font-size: 12px; }
+.pagination { border-top: 1px solid var(--line); }
+.recorded-rows .row-insert > td { background: #edf8ef; }
+.recorded-rows .row-update > td { background: #fff9eb; }
+.recorded-rows .row-delete > td { background: #fceeea; }
+.recorded-rows .row-update > td.changed-value { background: #ffedbd; }
+.row-operation { white-space: nowrap; }
+.row-event { display: block; margin-top: 4px; font-size: 11px; }
+.version-value { display: grid; gap: 2px; justify-items: start; }
+.version-value + .version-value { margin-top: 6px; }
+.version-value small { color: #635031; font-size: 11px; font-weight: 650; }
+.event-summary { padding: 7px 12px; color: #425564; background: #f7f9fb; border-bottom: 1px solid var(--line); font-size: 13px; }
+.pill.insert { background: #e2f4e9; color: #185d3c; }
+.pill.update { background: #fff1cf; color: #754e11; }
+.pill.delete { background: #fce7e3; color: #8e302d; }
+#value-dialog { width: 760px; }
+#value-dialog form { display: block; padding: 0; }
+#value-content { padding: 14px; margin: 0; max-height: 66vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 var(--mono); }
+@media (max-width: 1050px) { .inspector { padding-inline: 12px; } .layout { grid-template-columns: 190px minmax(0, 1fr); } }
+@media (max-width: 650px) { .layout { grid-template-columns: 1fr; } .navigation nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
